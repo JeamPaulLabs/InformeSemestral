@@ -1,6 +1,7 @@
-// Archivo autogenerado por 15_actualizar_formacion_sep.py (refresca visitas de
-// formación con el formulario a corte 22-sep-2026; ventas.cp/ventas.rs/cobertura
-// preservados de 13_actualizar_jul_ago.py — sin cierre 'Como vamos' de septiembre aún).
+// Archivo autogenerado por 27_actualizar_formacion_nov.py (refresca visitas de
+// formación a Ene-Nov 2026 con VISITAS DE FORMACION.xlsx corte 16-dic-2026;
+// ventas.cp/ventas.rs/cobertura preservados en Ene-Oct — no ha llegado cierre
+// 'Como vamos'/conciliación de noviembre).
 // Contiene la base de datos completa para la presentación del Canal Tradicional 2026.
 const TRADICIONAL_DATA = {
   visitas: [
@@ -51,6 +52,24 @@ const TRADICIONAL_DATA = {
     "visitas": 74,
     "asesores": 69,
     "pdvs": 28
+  },
+  {
+    "mes": "Sep",
+    "visitas": 98,
+    "asesores": 84,
+    "pdvs": 36
+  },
+  {
+    "mes": "Oct",
+    "visitas": 80,
+    "asesores": 65,
+    "pdvs": 22
+  },
+  {
+    "mes": "Nov",
+    "visitas": 14,
+    "asesores": 14,
+    "pdvs": 6
   }
 ],
   ventas: {
@@ -61,7 +80,7 @@ const TRADICIONAL_DATA = {
     "gestores": 26,
     "financiaciones": 2074,
     "cantadas": 92,
-    "positivas": 69,
+    "positivas": 70,
     "meta": 85,
     "corte": "CIERRE"
   },
@@ -71,7 +90,7 @@ const TRADICIONAL_DATA = {
     "gestores": 24,
     "financiaciones": 2999,
     "cantadas": 139,
-    "positivas": 105,
+    "positivas": 108,
     "meta": 104,
     "corte": "CIERRE"
   },
@@ -81,7 +100,7 @@ const TRADICIONAL_DATA = {
     "gestores": 28,
     "financiaciones": 3127,
     "cantadas": 135,
-    "positivas": 96,
+    "positivas": 99,
     "meta": 129,
     "corte": "corte 30"
   },
@@ -91,7 +110,7 @@ const TRADICIONAL_DATA = {
     "gestores": 28,
     "financiaciones": 3076,
     "cantadas": 125,
-    "positivas": 103,
+    "positivas": 108,
     "meta": 134,
     "corte": "CIERRE"
   },
@@ -101,7 +120,7 @@ const TRADICIONAL_DATA = {
     "gestores": 28,
     "financiaciones": 2399,
     "cantadas": 112,
-    "positivas": 94,
+    "positivas": 102,
     "meta": 0,
     "corte": "CIERRE"
   },
@@ -111,7 +130,7 @@ const TRADICIONAL_DATA = {
     "gestores": 31,
     "financiaciones": 5605,
     "cantadas": 127,
-    "positivas": 96,
+    "positivas": 101,
     "meta": 0,
     "corte": "CIERRE"
   },
@@ -121,19 +140,39 @@ const TRADICIONAL_DATA = {
     "gestores": 31,
     "financiaciones": 6949,
     "cantadas": 149,
-    "positivas": 110,
+    "positivas": 112,
     "meta": 0,
     "corte": "corte 31"
   },
   {
     "mes": "Ago",
     "aliados": 12,
-    "gestores": 31,
-    "financiaciones": 236,
-    "cantadas": 9,
-    "positivas": 6,
+    "gestores": 32,
+    "financiaciones": 7030,
+    "cantadas": 161,
+    "positivas": 131,
     "meta": 0,
-    "corte": "corte 16"
+    "corte": "corte 31"
+  },
+  {
+    "mes": "Sep",
+    "aliados": 12,
+    "gestores": 32,
+    "financiaciones": 2378,
+    "cantadas": 105,
+    "positivas": 77,
+    "meta": 0,
+    "corte": "corte 30"
+  },
+  {
+    "mes": "Oct",
+    "aliados": 12,
+    "gestores": 32,
+    "financiaciones": 5228,
+    "cantadas": 98,
+    "positivas": 75,
+    "meta": 0,
+    "corte": "corte 31"
   }
 ],
     rs: [
@@ -143,7 +182,7 @@ const TRADICIONAL_DATA = {
     "gestores": 34,
     "financiaciones": 783,
     "cantadas": 22,
-    "positivas": 16,
+    "positivas": 20,
     "meta": 34
   },
   {
@@ -152,7 +191,7 @@ const TRADICIONAL_DATA = {
     "gestores": 39,
     "financiaciones": 743,
     "cantadas": 50,
-    "positivas": 22,
+    "positivas": 31,
     "meta": 77
   },
   {
@@ -161,7 +200,7 @@ const TRADICIONAL_DATA = {
     "gestores": 40,
     "financiaciones": 391,
     "cantadas": 71,
-    "positivas": 40,
+    "positivas": 55,
     "meta": 83
   },
   {
@@ -170,7 +209,7 @@ const TRADICIONAL_DATA = {
     "gestores": 41,
     "financiaciones": 329,
     "cantadas": 57,
-    "positivas": 40,
+    "positivas": 49,
     "meta": 0
   },
   {
@@ -179,8 +218,9 @@ const TRADICIONAL_DATA = {
     "gestores": 9,
     "financiaciones": 818,
     "cantadas": 45,
-    "positivas": 30,
-    "meta": 0
+    "positivas": 59,
+    "meta": 0,
+    "cantadasNoComparable": true
   },
   {
     "mes": "Jun",
@@ -188,8 +228,9 @@ const TRADICIONAL_DATA = {
     "gestores": 45,
     "financiaciones": 1395,
     "cantadas": 38,
-    "positivas": 23,
-    "meta": 0
+    "positivas": 71,
+    "meta": 0,
+    "cantadasNoComparable": true
   },
   {
     "mes": "Jul",
@@ -197,17 +238,37 @@ const TRADICIONAL_DATA = {
     "gestores": 45,
     "financiaciones": 1686,
     "cantadas": 29,
-    "positivas": 18,
-    "meta": 0
+    "positivas": 53,
+    "meta": 0,
+    "cantadasNoComparable": true
   },
   {
     "mes": "Ago",
-    "aliados": 25,
-    "gestores": 45,
-    "financiaciones": 3,
-    "cantadas": 3,
-    "positivas": 2,
-    "meta": 0
+    "aliados": 26,
+    "gestores": 9,
+    "financiaciones": 1841,
+    "cantadas": 16,
+    "positivas": 9,
+    "meta": 63
+  },
+  {
+    "mes": "Sep",
+    "aliados": 26,
+    "gestores": 9,
+    "financiaciones": 853,
+    "cantadas": 10,
+    "positivas": 7,
+    "meta": 63
+  },
+  {
+    "mes": "Oct",
+    "aliados": 26,
+    "gestores": 9,
+    "financiaciones": 1898,
+    "cantadas": 5,
+    "positivas": 46,
+    "meta": 63,
+    "cantadasNoComparable": true
   }
 ]
   },
@@ -218,7 +279,7 @@ const TRADICIONAL_DATA = {
     "financiaron": 60,
     "capacitados": 53,
     "ambos": 9,
-    "cobertura": 15.0
+    "cobertura": 15
   },
   {
     "mes": "Feb",
@@ -264,50 +325,70 @@ const TRADICIONAL_DATA = {
   },
   {
     "mes": "Ago",
-    "financiaron": 32,
-    "capacitados": 48,
+    "financiaron": 50,
+    "capacitados": 69,
+    "ambos": 4,
+    "cobertura": 8
+  },
+  {
+    "mes": "Sep",
+    "financiaron": 42,
+    "capacitados": 84,
     "ambos": 2,
-    "cobertura": 6.2
+    "cobertura": 4.8
+  },
+  {
+    "mes": "Oct",
+    "financiaron": 49,
+    "capacitados": 65,
+    "ambos": 2,
+    "cobertura": 4.1
   }
 ],
     aliados: [
   {
     "aliado": "Multintegral",
-    "financiaron": 105,
-    "capacitados": 64,
-    "ambos": 10,
-    "cobertura": 9.5
+    "producto": "CP",
+    "financiaron": 123,
+    "capacitados": 69,
+    "ambos": 15,
+    "cobertura": 12.2
   },
   {
     "aliado": "Maximuebles",
-    "financiaron": 17,
-    "capacitados": 16,
-    "ambos": 5,
-    "cobertura": 29.4
-  },
-  {
-    "aliado": "Diverxa",
-    "financiaron": 16,
-    "capacitados": 69,
+    "producto": "CP",
+    "financiaron": 23,
+    "capacitados": 25,
     "ambos": 9,
-    "cobertura": 56.2
+    "cobertura": 39.1
   },
   {
     "aliado": "Grupo Merpes",
-    "financiaron": 16,
-    "capacitados": 9,
-    "ambos": 3,
-    "cobertura": 18.8
+    "producto": "CP",
+    "financiaron": 21,
+    "capacitados": 13,
+    "ambos": 6,
+    "cobertura": 28.6
+  },
+  {
+    "aliado": "Diverxa",
+    "producto": "RS",
+    "financiaron": 19,
+    "capacitados": 84,
+    "ambos": 11,
+    "cobertura": 57.9
   },
   {
     "aliado": "Tech Red",
-    "financiaron": 15,
-    "capacitados": 40,
-    "ambos": 1,
-    "cobertura": 6.7
+    "producto": "CP",
+    "financiaron": 16,
+    "capacitados": 53,
+    "ambos": 2,
+    "cobertura": 12.5
   },
   {
     "aliado": "M&F Super Gas",
+    "producto": "CP",
     "financiaron": 13,
     "capacitados": 13,
     "ambos": 9,
@@ -315,62 +396,71 @@ const TRADICIONAL_DATA = {
   },
   {
     "aliado": "Electroferia",
-    "financiaron": 9,
-    "capacitados": 36,
-    "ambos": 7,
-    "cobertura": 77.8
+    "producto": "CP",
+    "financiaron": 11,
+    "capacitados": 40,
+    "ambos": 9,
+    "cobertura": 81.8
   },
   {
     "aliado": "Carrera Motos",
-    "financiaron": 8,
+    "producto": "RS",
+    "financiaron": 10,
     "capacitados": 27,
-    "ambos": 3,
-    "cobertura": 37.5
+    "ambos": 4,
+    "cobertura": 40
   },
   {
     "aliado": "Dismerca",
+    "producto": "RS",
     "financiaron": 6,
-    "capacitados": 10,
+    "capacitados": 12,
     "ambos": 1,
     "cobertura": 16.7
   },
   {
     "aliado": "Casa Bajaj",
+    "producto": "RS",
     "financiaron": 5,
     "capacitados": 1,
     "ambos": 0,
-    "cobertura": 0.0
+    "cobertura": 0
   },
   {
     "aliado": "Planeta Motos",
-    "financiaron": 4,
-    "capacitados": 8,
-    "ambos": 1,
-    "cobertura": 25.0
-  },
-  {
-    "aliado": "Asyco",
-    "financiaron": 3,
-    "capacitados": 2,
-    "ambos": 0,
-    "cobertura": 0.0
-  },
-  {
-    "aliado": "Credimovil",
-    "financiaron": 3,
-    "capacitados": 18,
-    "ambos": 3,
-    "cobertura": 100.0
+    "producto": "RS",
+    "financiaron": 5,
+    "capacitados": 9,
+    "ambos": 2,
+    "cobertura": 40
   },
   {
     "aliado": "Moto Market",
+    "producto": "RS",
+    "financiaron": 4,
+    "capacitados": 20,
+    "ambos": 4,
+    "cobertura": 100
+  },
+  {
+    "aliado": "Asyco",
+    "producto": "CP",
     "financiaron": 3,
-    "capacitados": 17,
+    "capacitados": 2,
+    "ambos": 0,
+    "cobertura": 0
+  },
+  {
+    "aliado": "Credimovil",
+    "producto": "RS",
+    "financiaron": 3,
+    "capacitados": 23,
     "ambos": 3,
-    "cobertura": 100.0
+    "cobertura": 100
   },
   {
     "aliado": "Motos Del Sur",
+    "producto": "RS",
     "financiaron": 3,
     "capacitados": 9,
     "ambos": 2,
@@ -378,50 +468,65 @@ const TRADICIONAL_DATA = {
   },
   {
     "aliado": "Distrimotos",
+    "producto": "RS",
     "financiaron": 2,
-    "capacitados": 5,
+    "capacitados": 9,
     "ambos": 0,
-    "cobertura": 0.0
+    "cobertura": 0
   },
   {
     "aliado": "Distritodo",
+    "producto": "CP",
     "financiaron": 2,
     "capacitados": 1,
     "ambos": 1,
-    "cobertura": 50.0
+    "cobertura": 50
   },
   {
     "aliado": "Grupo Uma",
-    "financiaron": 1,
-    "capacitados": 17,
-    "ambos": 1,
-    "cobertura": 100.0
-  },
-  {
-    "aliado": "Motos De La Boyaca",
-    "financiaron": 1,
-    "capacitados": 0,
-    "ambos": 0,
-    "cobertura": 0.0
+    "producto": "RS",
+    "financiaron": 2,
+    "capacitados": 23,
+    "ambos": 2,
+    "cobertura": 100
   },
   {
     "aliado": "Punto Center",
+    "producto": "CP",
+    "financiaron": 2,
+    "capacitados": 0,
+    "ambos": 0,
+    "cobertura": 0
+  },
+  {
+    "aliado": "Motos De La Boyaca",
+    "producto": "RS",
     "financiaron": 1,
     "capacitados": 0,
     "ambos": 0,
-    "cobertura": 0.0
+    "cobertura": 0
+  },
+  {
+    "aliado": "Sabana Motos",
+    "producto": "RS",
+    "financiaron": 1,
+    "capacitados": 0,
+    "ambos": 0,
+    "cobertura": 0
   },
   {
     "aliado": "Janmotor",
+    "producto": "RS",
     "financiaron": 0,
-    "capacitados": 8,
+    "capacitados": 13,
     "ambos": 0,
     "cobertura": null
   },
   {
     "aliado": "Motos Del Tropico",
+    "producto": "RS",
     "financiaron": 0,
-    "capacitados": 5,
+    "capacitados": 8,
     "ambos": 0,
     "cobertura": null
   }
@@ -432,25 +537,25 @@ const TRADICIONAL_DATA = {
     "name": "Bogotá Centro",
     "lat": 4.628,
     "lon": -74.075,
-    "visits": 294
+    "visits": 412
   },
   {
     "name": "Bogotá Occidente",
     "lat": 4.665,
     "lon": -74.125,
-    "visits": 149
+    "visits": 180
   },
   {
     "name": "Bogotá Sur",
     "lat": 4.59,
     "lon": -74.15,
-    "visits": 42
+    "visits": 62
   },
   {
     "name": "Tunja",
     "lat": 5.5353,
     "lon": -73.3678,
-    "visits": 41
+    "visits": 42
   },
   {
     "name": "Soacha",
@@ -459,22 +564,28 @@ const TRADICIONAL_DATA = {
     "visits": 25
   },
   {
-    "name": "Chía",
-    "lat": 4.8632,
-    "lon": -74.0514,
-    "visits": 22
-  },
-  {
     "name": "Sogamoso",
     "lat": 5.7148,
     "lon": -72.9339,
-    "visits": 18
+    "visits": 25
+  },
+  {
+    "name": "Chía",
+    "lat": 4.8632,
+    "lon": -74.0514,
+    "visits": 23
+  },
+  {
+    "name": "Bucaramanga",
+    "lat": 7.1193,
+    "lon": -73.1227,
+    "visits": 14
   },
   {
     "name": "Facatativá",
     "lat": 4.8136,
     "lon": -74.3541,
-    "visits": 9
+    "visits": 12
   },
   {
     "name": "Mosquera",
@@ -486,13 +597,7 @@ const TRADICIONAL_DATA = {
     "name": "Zipaquirá",
     "lat": 5.0267,
     "lon": -74.0039,
-    "visits": 5
-  },
-  {
-    "name": "Bucaramanga",
-    "lat": 7.1193,
-    "lon": -73.1227,
-    "visits": 4
+    "visits": 6
   },
   {
     "name": "Madrid",

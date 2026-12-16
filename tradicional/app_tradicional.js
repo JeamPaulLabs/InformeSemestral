@@ -11,7 +11,7 @@ let slides = [];
 let map = null;
 
 const NAV_LABELS = [
-  'Formación', 'Cobertura', 'Ventas'
+  'Formación', 'Cobertura CP', 'Cobertura RS', 'Ventas CP', 'Ventas RS'
 ];
 
 /* ── INIT ───────────────────────────────────────────────────── */
@@ -24,7 +24,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('keydown', onKey);
   document.getElementById('prev-btn').addEventListener('click', prev);
   document.getElementById('next-btn').addEventListener('click', next);
-  
+
   // Render dynamic slides
   renderSlides();
 });
@@ -72,10 +72,10 @@ function initMap() {
          onmouseover="window.showMapTooltip(event, '${pt.name}', ${pt.visits})"
          onmouseout="window.hideMapTooltip()">
         <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${radius.toFixed(1)}" fill="var(--teal)" fill-opacity="0.8">
-          <animate attributeName="r" values="${radius.toFixed(1)};${(radius+2).toFixed(1)};${radius.toFixed(1)}" dur="2s" repeatCount="indefinite" />
+          <animate attributeName="r" values="${radius.toFixed(1)};${(radius + 2).toFixed(1)};${radius.toFixed(1)}" dur="2s" repeatCount="indefinite" />
         </circle>
-        <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(radius+3).toFixed(1)}" fill="none" stroke="var(--green)" stroke-width="1" stroke-opacity="0.5">
-          <animate attributeName="r" values="${(radius+1).toFixed(1)};${(radius+6).toFixed(1)}" dur="2.5s" repeatCount="indefinite" />
+        <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(radius + 3).toFixed(1)}" fill="none" stroke="var(--green)" stroke-width="1" stroke-opacity="0.5">
+          <animate attributeName="r" values="${(radius + 1).toFixed(1)};${(radius + 6).toFixed(1)}" dur="2.5s" repeatCount="indefinite" />
           <animate attributeName="stroke-opacity" values="0.5;0" dur="2.5s" repeatCount="indefinite" />
         </circle>
         <text x="${x.toFixed(1)}" y="${(y - radius - 4).toFixed(1)}" text-anchor="middle" fill="#ffffff" font-size="8px" font-weight="700" style="text-shadow: 0 1px 2px rgba(0,0,0,0.8)">${pt.name}</text>
@@ -108,7 +108,7 @@ function initMap() {
     </div>
   `;
 
-  window.showMapTooltip = function(e, name, visits) {
+  window.showMapTooltip = function (e, name, visits) {
     const tt = document.getElementById('map-tooltip');
     if (!tt) return;
     tt.style.display = 'block';
@@ -120,7 +120,7 @@ function initMap() {
     tt.style.top = y + 'px';
   };
 
-  window.hideMapTooltip = function() {
+  window.hideMapTooltip = function () {
     const tt = document.getElementById('map-tooltip');
     if (tt) tt.style.display = 'none';
   };
@@ -129,8 +129,10 @@ function initMap() {
 /* ── RENDER DYNAMIC SLIDES ──────────────────────────────────── */
 function renderSlides() {
   renderFormacion();
-  renderVentas();
-  renderCobertura();
+  renderCoberturaCP();
+  renderCoberturaRS();
+  renderVentasCP();
+  renderVentasRS();
 }
 
 function renderFormacion() {
@@ -141,446 +143,742 @@ function renderFormacion() {
   const lastMes = TRADICIONAL_DATA.visitas[lastIdx].mes;
   const totalVisitas = TRADICIONAL_DATA.visitas.reduce((s, v) => s + v.visitas, 0);
   const bestMonth = TRADICIONAL_DATA.visitas.reduce((best, curr) => curr.visitas > best.visitas ? curr : best, TRADICIONAL_DATA.visitas[0]);
-  const marVisits = TRADICIONAL_DATA.visitas[2].visitas;
-  const junVisits = TRADICIONAL_DATA.visitas[lastIdx].visitas;
-  const dropPct = ((junVisits - marVisits) / marVisits * 100).toFixed(0);
-
-  const eneAsesores = TRADICIONAL_DATA.visitas[0].asesores;
-  const junAsesores = TRADICIONAL_DATA.visitas[lastIdx].asesores;
-  const asesoresDropPct = ((eneAsesores - junAsesores) / eneAsesores * 100).toFixed(0);
 
   const cobMeses = TRADICIONAL_DATA.cobertura.meses;
-  const cobPromedio = cobMeses.reduce((s, m) => s + m.cobertura, 0) / cobMeses.length;
-
-
-  el.innerHTML = `
-    <div class="kpi-grid" style="gap:12px; margin-bottom:12px">
-      <div class="kpi-card" style="padding:10px 18px">
-        <div class="kpi-label" style="font-size:.65rem">Visitas Realizadas Ene-${lastMes}</div>
-        <div class="kpi-val" style="font-size:1.45rem">${fmt(totalVisitas)}</div>
-        <div class="kpi-sub" style="font-size:.58rem">Total de formación acumulada (Ene - ${lastMes} 2026)</div>
-      </div>
-      <div class="kpi-card green" style="padding:10px 18px">
-        <div class="kpi-label" style="font-size:.65rem">Cobertura de Formación</div>
-        <div class="kpi-val" style="font-size:1.45rem">${cobPromedio.toFixed(1).replace('.', ',')} %</div>
-        <div class="kpi-sub" style="font-size:.58rem">Promedio mensual Ene-${lastMes}: capacitados que financiaron / financiadores</div>
-      </div>
-    </div>
-
-    <div class="two-col" style="gap:14px; margin-bottom:12px">
-      <div class="panel" style="padding:12px 16px; display:flex; flex-direction:column; justify-content:space-between; min-height:310px">
-        <div>
-          <h3 style="margin-bottom:8px; padding-bottom:4px; font-size:.78rem; border-bottom:1px dashed rgba(18,1,128,0.1)">${icon('calendar')} Visitas, asesores y PDV por mes</h3>
-          <div class="tbl-wrap" style="margin-top:2px">
-            <table class="tbl-compact" style="font-size:.72rem">
-              <thead>
-                <tr>
-                  <th>Mes</th>
-                  <th class="r">Visitas</th>
-                  <th class="r">Asesores Capacitados</th>
-                  <th class="r">PDV Visitados</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${TRADICIONAL_DATA.visitas.map(v => `
-                  <tr>
-                    <td><strong>${v.mes}</strong></td>
-                    <td class="r">${v.visitas}</td>
-                    <td class="r">${v.asesores}</td>
-                    <td class="r">${v.pdvs}</td>
-                  </tr>
-                `).join('')}
-                <tr class="total">
-                  <td>Total Ene-${lastMes}</td>
-                  <td class="r">${totalVisitas}</td>
-                  <td class="r">${TRADICIONAL_DATA.visitas.reduce((s, v) => s + v.asesores, 0)}</td>
-                  <td class="r">${TRADICIONAL_DATA.visitas.reduce((s, v) => s + v.pdvs, 0)}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-        <div style="font-size:.58rem; color:var(--gray3); margin-top:8px; line-height:1.4">
-          * Asesores únicos con al menos una visita registrada en el mes.
-        </div>
-      </div>
-
-      <div class="panel" style="padding:12px 16px; display:flex; flex-direction:column; justify-content:space-between; min-height:310px">
-        <div>
-          <h3 style="margin-bottom:8px; padding-bottom:4px; font-size:.78rem; border-bottom:1px dashed rgba(18,1,128,0.1)">${icon('trending-down')} Evolución de visitas por mes</h3>
-          <div class="chart-wrap" style="margin-top:10px; display:flex; flex-direction:column; gap:8px">
-            ${TRADICIONAL_DATA.visitas.map((v, i) => {
-              const pct = (v.visitas / bestMonth.visitas * 100).toFixed(0) + '%';
-              const colorClass = i >= TRADICIONAL_DATA.visitas.length - 2 ? 'warn' : 'teal';
-              const gradient = colorClass === 'warn' ? 'linear-gradient(90deg, #ff6b35, #ff8c5a)' : 'linear-gradient(90deg, #00CD93, #5AE280)';
-              return `
-                <div class="bar-row" style="margin:2px 0">
-                  <span class="bar-label" style="font-size:.65rem; font-weight:700; width:35px">${v.mes}</span>
-                  <div class="bar-track" style="height:12px; background:rgba(18,1,128,0.06); border-radius:6px">
-                    <div class="bar-fill" data-w="${pct}" style="width:0; background:${gradient}; height:100%; border-radius:6px; transition: width 0.8s ease-out;"></div>
-                  </div>
-                  <span class="bar-val" style="font-size:.65rem; font-weight:800; width:30px; text-align:right">${v.visitas}</span>
-                </div>
-              `;
-            }).join('')}
-          </div>
-        </div>
-        <div style="font-size:.58rem; color:var(--gray3); margin-top:8px; line-height:1.4">
-          La concentración de visitas en marzo estableció la base operativa del canal en el primer semestre.
-        </div>
-      </div>
-    </div>
-    <div class="alert alert-info" style="margin-top:14px; margin-bottom:24px; padding:12px 18px; border-left: 4px solid var(--teal); background: rgba(0,205,147,0.06)">
-      <span class="ico">${icon('shield-check')}</span>
-      <span style="font-size:.72rem; line-height:1.4; color:var(--dark)"><strong>Logro del periodo:</strong> El canal Tradicional concentró un esfuerzo récord de formación en marzo (148 visitas y 93 asesores capacitados). Con la posterior consolidación y el empalme con Retail, el canal centró su capacidad; la cobertura promedio de Ene-${lastMes} alcanzó un <strong>${cobPromedio.toFixed(1).replace('.', ',')}%</strong>, identificando grandes oportunidades de crecimiento en los aliados de mayor volumen.</span>
-    </div>
-  `;
-}
-
-function renderVentas() {
-  const el = document.getElementById('ventas-body');
-  if (!el) return;
-
-  const cpCantadas = TRADICIONAL_DATA.ventas.cp.reduce((s, v) => s + v.cantadas, 0);
-  const cpPositivas = TRADICIONAL_DATA.ventas.cp.reduce((s, v) => s + v.positivas, 0);
-  const cpFinanciaciones = TRADICIONAL_DATA.ventas.cp.reduce((s, v) => s + v.financiaciones, 0);
-  const cpMeta = TRADICIONAL_DATA.ventas.cp.reduce((s, v) => s + v.meta, 0);
-  const cpCumpl = cpMeta > 0 ? (cpPositivas / cpMeta * 100) : 0;
-
-  const rsCantadas = TRADICIONAL_DATA.ventas.rs.reduce((s, v) => s + v.cantadas, 0);
-  const rsPositivas = TRADICIONAL_DATA.ventas.rs.reduce((s, v) => s + v.positivas, 0);
-  const rsFinanciaciones = TRADICIONAL_DATA.ventas.rs.reduce((s, v) => s + v.financiaciones, 0);
-  const rsMeta = TRADICIONAL_DATA.ventas.rs.reduce((s, v) => s + v.meta, 0);
-  const rsCumpl = rsMeta > 0 ? (rsPositivas / rsMeta * 100) : 0;
-
-  const lastIdxV = TRADICIONAL_DATA.ventas.cp.length - 1;
-  const lastMesV = TRADICIONAL_DATA.ventas.cp[lastIdxV].mes;
-  const cpAliadosUlt = TRADICIONAL_DATA.ventas.cp[lastIdxV].aliados;
-  const rsAliadosUlt = TRADICIONAL_DATA.ventas.rs[lastIdxV].aliados;
+  const totFin = cobMeses.reduce((s, m) => s + m.financiaron, 0);
+  const totAses = TRADICIONAL_DATA.visitas.reduce((s, v) => s + v.asesores, 0);
+  const pctFormTotal = totFin > 0 ? (totalVisitas / totFin * 100) : 0;
 
   el.innerHTML = `
-    <div class="kpi-grid" style="gap:8px; margin-bottom:8px">
-      <div class="kpi-card green" style="padding:5px 12px">
-        <div class="kpi-label" style="font-size:.58rem">Ventas CP positivas Ene-${lastMesV}</div>
-        <div class="kpi-val" style="font-size:.85rem">${fmt(cpPositivas)}</div>
-        <div class="kpi-sub" style="font-size:.5rem">${fmt(cpCantadas)} cantadas · ${cpMeta>0?cpCumpl.toFixed(1).replace('.', ','):'S/D'}% meta</div>
+    <div style="height:100%; display:flex; flex-direction:column; min-height:0">
+    <div class="kpi-grid" style="gap:10px; margin-bottom:8px; flex-shrink:0">
+      <div class="kpi-card" style="padding:8px 16px">
+        <div class="kpi-label" style="font-size:.63rem">Visitas Realizadas Ene-${lastMes}</div>
+        <div class="kpi-val" style="font-size:1.35rem">${fmt(totalVisitas)}</div>
+        <div class="kpi-sub" style="font-size:.56rem">Promedio ${(totalVisitas / TRADICIONAL_DATA.visitas.length).toFixed(0)} visitas/mes · pico ${bestMonth.mes} (${bestMonth.visitas})</div>
       </div>
-      <div class="kpi-card green" style="padding:5px 12px">
-        <div class="kpi-label" style="font-size:.58rem">Ventas RS positivas Ene-${lastMesV}</div>
-        <div class="kpi-val" style="font-size:.85rem">${fmt(rsPositivas)}</div>
-        <div class="kpi-sub" style="font-size:.5rem">${fmt(rsCantadas)} cantadas · ${rsMeta>0?rsCumpl.toFixed(1).replace('.', ','):'S/D'}% meta</div>
-      </div>
-      <div class="kpi-card" style="padding:5px 12px">
-        <div class="kpi-label" style="font-size:.58rem">Financiaciones CP</div>
-        <div class="kpi-val" style="font-size:.85rem">${fmt(cpFinanciaciones)}</div>
-        <div class="kpi-sub" style="font-size:.5rem">${cpAliadosUlt} aliados activos</div>
-      </div>
-      <div class="kpi-card" style="padding:5px 12px">
-        <div class="kpi-label" style="font-size:.58rem">Financiaciones RS</div>
-        <div class="kpi-val" style="font-size:.85rem">${fmt(rsFinanciaciones)}</div>
-        <div class="kpi-sub" style="font-size:.5rem">${rsAliadosUlt} aliados activos</div>
+      <div class="kpi-card green" style="padding:8px 16px">
+        <div class="kpi-label" style="font-size:.63rem">% Formación (Visitas / Base Activa)</div>
+        <div class="kpi-val" style="font-size:1.35rem">${pctFormTotal.toFixed(0)} %</div>
+        <div class="kpi-sub" style="font-size:.56rem">${fmt(totalVisitas)} visitas (${fmt(totAses)} asesor-mes cap.) sobre ${fmt(totFin)} financiadores</div>
       </div>
     </div>
 
-    <div class="two-col" style="gap:10px">
-      <div class="panel" style="padding:8px 12px; display:flex; flex-direction:column">
-        <h3 style="margin-bottom:4px; padding-bottom:3px; font-size:.68rem">${icon('shield')} Cuota Protegida Tradicional</h3>
-        <div class="tbl-wrap" style="margin-top:0; flex-grow:1">
-          <table class="tbl-compact" style="font-size:.66rem; width:100%; height:100%">
+    <div class="two-col" style="gap:12px; margin-bottom:8px; flex:1; min-height:0; grid-template-rows:minmax(0,1fr)">
+      <div class="panel" style="padding:10px 14px; display:flex; flex-direction:column; min-height:0">
+        <h3 style="margin-bottom:4px; padding-bottom:3px; font-size:.76rem; border-bottom:1px dashed rgba(18,1,128,0.1); flex-shrink:0">${icon('calendar')} Visitas, asesores y PDV por mes</h3>
+        <div class="tbl-wrap" style="margin-top:2px; flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden">
+          <table class="tbl-compact" style="font-size:.70rem; width:100%; height:100%; table-layout:fixed">
+            <colgroup>
+              <col style="width:16%"><col style="width:18%"><col style="width:24%"><col style="width:20%"><col style="width:22%">
+            </colgroup>
             <thead>
               <tr>
-                <th>Mes</th><th class="r">Aliados</th><th class="r">Gestores</th><th class="r">Financ.</th>
-                <th class="r">Cantadas</th><th class="r">Positivas</th><th class="r">% Cumpl.</th>
+                <th style="padding:3px 6px">Mes</th>
+                <th class="r" style="padding:3px 6px">Visitas</th>
+                <th class="r" style="padding:3px 6px">Asesores Cap.</th>
+                <th class="r" style="padding:3px 6px">PDV Visitados</th>
+                <th class="r" style="padding:3px 6px">% Formación</th>
               </tr>
             </thead>
             <tbody>
-              ${(() => {
-                const maxCP = Math.max(...TRADICIONAL_DATA.ventas.cp.map(x => x.positivas));
-                return TRADICIONAL_DATA.ventas.cp.map(v => {
-                  const pct = v.meta > 0 ? (v.positivas / v.meta * 100) : 0;
-                  const bType = v.meta > 0 ? (pct >= 90 ? 'g' : pct >= 70 ? 'y' : 'r') : 'y';
-                  const showCumpl = v.meta > 0 ? `${pct.toFixed(1).replace('.', ',')}%` : 'S/D';
-                  const barW = maxCP > 0 ? (v.positivas / maxCP * 100).toFixed(0) + '%' : '0%';
-                  return `
-                    <tr>
-                      <td><strong>${v.mes}</strong></td>
-                      <td class="r">${v.aliados}</td>
-                      <td class="r">${v.gestores > 0 ? v.gestores : 'S/D'}</td>
-                      <td class="r">${fmt(v.financiaciones)}</td>
-                      <td class="r">${fmt(v.cantadas)}</td>
-                      <td class="r">
-                        <div style="display:flex; flex-direction:column; align-items:flex-end">
-                          <span>${fmt(v.positivas)}</span>
-                          <div style="width:40px; background:rgba(255,255,255,0.08); height:3px; border-radius:1px; overflow:hidden; margin-top:2px">
-                            <div style="width:${barW}; background:var(--green); height:100%"></div>
-                          </div>
-                        </div>
-                      </td>
-                      <td class="r">${badge(showCumpl, bType)}</td>
-                    </tr>
-                  `;
-                }).join('');
-              })()}
-              <tr class="total">
-                <td>Total</td>
-                <td class="r">${Math.round(TRADICIONAL_DATA.ventas.cp.reduce((s, v) => s + v.aliados, 0) / TRADICIONAL_DATA.ventas.cp.length)}*</td>
-                <td class="r">${Math.round(TRADICIONAL_DATA.ventas.cp.reduce((s, v) => s + v.gestores, 0) / TRADICIONAL_DATA.ventas.cp.length)}*</td>
-                <td class="r">${fmt(cpFinanciaciones)}</td>
-                <td class="r">${fmt(cpCantadas)}</td>
-                <td class="r">${fmt(cpPositivas)}</td>
-                <td class="r">${cpMeta > 0 ? badge(cpCumpl.toFixed(1).replace('.', ',') + '%', 'g') : badge('S/D', 'y')}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <div style="font-size:.56rem; color:var(--gray3); margin-top:4px">${(() => {
-          const pico = TRADICIONAL_DATA.ventas.cp.reduce((best, v) => v.financiaciones > best.financiaciones ? v : best, TRADICIONAL_DATA.ventas.cp[0]);
-          return `${pico.mes} registra el mayor volumen de financiaciones (${fmt(pico.financiaciones)}) con ${pico.aliados} aliados activos.`;
-        })()}</div>
-      </div>
-
-      <div class="panel" style="padding:8px 12px; display:flex; flex-direction:column">
-        <h3 style="margin-bottom:4px; padding-bottom:3px; font-size:.68rem">${icon('bike')} Rueda Seguro Tradicional</h3>
-        <div class="tbl-wrap" style="margin-top:0; flex-grow:1">
-          <table class="tbl-compact" style="font-size:.66rem; width:100%; height:100%">
-            <thead>
-              <tr>
-                <th>Mes</th><th class="r">Aliados</th><th class="r">Gestores</th><th class="r">Financ.</th>
-                <th class="r">Cantadas</th><th class="r">Positivas</th><th class="r">% Cumpl.</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${(() => {
-                const maxRS = Math.max(...TRADICIONAL_DATA.ventas.rs.map(x => x.positivas));
-                return TRADICIONAL_DATA.ventas.rs.map(v => {
-                  const pct = v.meta > 0 ? (v.positivas / v.meta * 100) : 0;
-                  const bType = v.meta > 0 ? (pct >= 90 ? 'g' : pct >= 70 ? 'y' : 'r') : 'y';
-                  const showCumpl = v.meta > 0 ? `${pct.toFixed(1).replace('.', ',')}%` : 'S/D';
-                  const barW = maxRS > 0 ? (v.positivas / maxRS * 100).toFixed(0) + '%' : '0%';
-                  return `
-                    <tr>
-                      <td><strong>${v.mes}</strong></td>
-                      <td class="r">${v.aliados}</td>
-                      <td class="r">${v.gestores > 0 ? v.gestores : 'S/D'}</td>
-                      <td class="r">${fmt(v.financiaciones)}</td>
-                      <td class="r">${fmt(v.cantadas)}</td>
-                      <td class="r">
-                        <div style="display:flex; flex-direction:column; align-items:flex-end">
-                          <span>${fmt(v.positivas)}</span>
-                          <div style="width:40px; background:rgba(255,255,255,0.08); height:3px; border-radius:1px; overflow:hidden; margin-top:2px">
-                            <div style="width:${barW}; background:var(--teal); height:100%"></div>
-                          </div>
-                        </div>
-                      </td>
-                      <td class="r">${showCumpl !== 'S/D' ? badge(showCumpl, bType) : badge('S/D', 'y')}</td>
-                    </tr>
-                  `;
-                }).join('');
-              })()}
-              <tr class="total">
-                <td>Total</td>
-                <td class="r">${Math.round(TRADICIONAL_DATA.ventas.rs.reduce((s, v) => s + v.aliados, 0) / TRADICIONAL_DATA.ventas.rs.length)}*</td>
-                <td class="r">${Math.round(TRADICIONAL_DATA.ventas.rs.reduce((s, v) => s + v.gestores, 0) / TRADICIONAL_DATA.ventas.rs.length)}*</td>
-                <td class="r">${fmt(rsFinanciaciones)}</td>
-                <td class="r">${fmt(rsCantadas)}</td>
-                <td class="r">${fmt(rsPositivas)}</td>
-                <td class="r">${rsMeta > 0 ? badge(rsCumpl.toFixed(1).replace('.', ',') + '%', 'g') : badge('S/D', 'y')}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <div style="font-size:.56rem; color:var(--gray3); margin-top:4px">${(() => {
-          const pico = TRADICIONAL_DATA.ventas.rs.reduce((best, v) => v.financiaciones > best.financiaciones ? v : best, TRADICIONAL_DATA.ventas.rs[0]);
-          return `${pico.mes} muestra el mayor volumen de financiaciones de motocicletas (${fmt(pico.financiaciones)}) con ${pico.aliados} aliados activos.`;
-        })()}</div>
-      </div>
-    </div>
-
-    <div style="font-size:.58rem; color:var(--gray3); margin-top:4px">* Aliados y Gestores en la fila de total corresponden al promedio mensual de la estructura activa del canal.</div>
-
-    <div class="alert alert-info" style="margin-top:4px; margin-bottom:0; padding:12px 18px; border-left: 4px solid var(--green); background: rgba(90,226,128,0.08)">
-      <span class="ico">${icon('trending-up')}</span>
-      <span style="font-size:.68rem; line-height:1.4; color:var(--dark)">${(() => {
-        const picoCP = TRADICIONAL_DATA.ventas.cp.reduce((best, v) => v.financiaciones > best.financiaciones ? v : best, TRADICIONAL_DATA.ventas.cp[0]);
-        const picoRS = TRADICIONAL_DATA.ventas.rs.reduce((best, v) => v.financiaciones > best.financiaciones ? v : best, TRADICIONAL_DATA.ventas.rs[0]);
-        return `<strong>Logro Comercial:</strong> el canal Tradicional acumula a ${lastMesV === 'Ago' ? 'corte agosto' : lastMesV} <strong>${fmt(cpPositivas + rsPositivas)} ventas positivas</strong> entre Cuota Protegida y Rueda Seguro; ${picoCP.mes} marcó el mayor volumen de financiaciones en CP (<strong>${fmt(picoCP.financiaciones)}</strong>) y ${picoRS.mes} en RS (<strong>${fmt(picoRS.financiaciones)}</strong>) — una base sólida para acelerar la conversión en lo que resta del año.`;
-      })()}</span>
-    </div>
-  `;
-}
-
-function renderCobertura() {
-  const el = document.getElementById('cobertura-body');
-  if (!el) return;
-
-  const aliados = TRADICIONAL_DATA.cobertura.aliados;
-  const half = Math.ceil(aliados.length / 2);
-  const col1 = aliados.slice(0, half);
-  const col2 = aliados.slice(half);
-  const lastMesC = TRADICIONAL_DATA.visitas[TRADICIONAL_DATA.visitas.length - 1].mes;
-  const halfMapa = Math.ceil(TRADICIONAL_DATA.mapa.length / 2);
-
-  el.innerHTML = `
-    <div class="two-col" style="grid-template-columns: 1.6fr 1fr; gap: 14px; align-items: start;">
-      <!-- Columna Izquierda: Aliados completa sin scroll -->
-      <div class="panel" style="padding:10px 14px; display:flex; flex-direction:column; min-height:360px">
-        <h3 style="margin-bottom:6px; padding-bottom:3px; font-size:.74rem; border-bottom:1px dashed rgba(18,1,128,0.1)">${icon('store')} Cobertura de Formación por Aliado (Ene-${lastMesC} 2026)</h3>
-        <p style="font-size: .58rem; color: var(--gray3); margin-top: -3px; margin-bottom: 8px;">
-          Asesores que financiaron en conciliaciones vs capacitados (cruzados por cédula).
-        </p>
-        <div style="display:flex; gap:16px; flex-grow:1">
-          <div style="flex:1">
-            <table class="tbl-compact" style="font-size:0.6rem; table-layout:fixed; width:100%">
-              <colgroup>
-                <col style="width:48%">
-                <col style="width:14%">
-                <col style="width:14%">
-                <col style="width:24%">
-              </colgroup>
-              <thead>
-                <tr>
-                  <th>Aliado</th>
-                  <th class="r">Fin.</th>
-                  <th class="r">Cap.</th>
-                  <th class="r">Cob.</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${col1.map(a => {
-                  const showCob = a.cobertura !== null ? `${a.cobertura.toFixed(0)}%` : 'S/D';
-                  const bType = a.cobertura !== null ? (a.cobertura >= 15 ? 'g' : a.cobertura >= 5 ? 'y' : 'r') : 'y';
-                  return `
-                    <tr>
-                      <td style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${a.aliado}"><strong>${a.aliado}</strong></td>
-                      <td class="r">${a.financiaron}</td>
-                      <td class="r">${a.capacitados}</td>
-                      <td class="r">${badge(showCob, bType)}</td>
-                    </tr>
-                  `;
-                }).join('')}
-              </tbody>
-            </table>
-          </div>
-          <div style="flex:1">
-            <table class="tbl-compact" style="font-size:0.6rem; table-layout:fixed; width:100%">
-              <colgroup>
-                <col style="width:48%">
-                <col style="width:14%">
-                <col style="width:14%">
-                <col style="width:24%">
-              </colgroup>
-              <thead>
-                <tr>
-                  <th>Aliado</th>
-                  <th class="r">Fin.</th>
-                  <th class="r">Cap.</th>
-                  <th class="r">Cob.</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${col2.map(a => {
-                  const showCob = a.cobertura !== null ? `${a.cobertura.toFixed(0)}%` : 'S/D';
-                  const bType = a.cobertura !== null ? (a.cobertura >= 15 ? 'g' : a.cobertura >= 5 ? 'y' : 'r') : 'y';
-                  return `
-                    <tr>
-                      <td style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${a.aliado}"><strong>${a.aliado}</strong></td>
-                      <td class="r">${a.financiaron}</td>
-                      <td class="r">${a.capacitados}</td>
-                      <td class="r">${badge(showCob, bType)}</td>
-                    </tr>
-                  `;
-                }).join('')}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <!-- Columna Derecha: Meses y Municipios -->
-      <div style="display:flex; flex-direction:column; gap:12px">
-        <!-- Panel de Meses -->
-        <div class="panel" style="padding:10px 14px">
-          <h3 style="margin-bottom:4px; padding-bottom:2px; font-size:.74rem; border-bottom:1px dashed rgba(18,1,128,0.1)">${icon('calendar')} Cobertura por Mes (Semestre)</h3>
-          <table class="tbl-compact" style="font-size:0.6rem">
-            <thead>
-              <tr>
-                <th>Mes</th>
-                <th class="r">Financ.</th>
-                <th class="r">Capac.</th>
-                <th class="r">Ambos</th>
-                <th class="r">Cob. %</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${TRADICIONAL_DATA.cobertura.meses.map(m => {
-                const bType = m.cobertura >= 12 ? 'g' : m.cobertura >= 5 ? 'y' : 'r';
+              ${TRADICIONAL_DATA.visitas.map((v, i) => {
+                const fin = cobMeses[i] ? cobMeses[i].financiaron : 0;
+                const pctF = fin > 0 ? (v.visitas / fin * 100) : 0;
+                const bType = pctF >= 100 ? 'g' : pctF >= 70 ? 'y' : 'r';
                 return `
                   <tr>
-                    <td><strong>${m.mes}</strong></td>
-                    <td class="r">${m.financiaron}</td>
-                    <td class="r">${m.capacitados}</td>
-                    <td class="r"><strong>${m.ambos}</strong></td>
-                    <td class="r">${badge(m.cobertura.toFixed(1).replace('.', ',') + '%', bType)}</td>
+                    <td style="padding:2px 6px"><strong>${v.mes}</strong></td>
+                    <td class="r" style="padding:2px 6px"><strong>${v.visitas}</strong></td>
+                    <td class="r" style="padding:2px 6px">${v.asesores}</td>
+                    <td class="r" style="padding:2px 6px">${v.pdvs}</td>
+                    <td class="r" style="padding:2px 6px">${fin > 0 ? badge(pctF.toFixed(0) + ' %', bType) : badge('S/D', 'y')}</td>
                   </tr>
                 `;
               }).join('')}
               ${(() => {
-                const ms = TRADICIONAL_DATA.cobertura.meses;
-                const avg = k => Math.round(ms.reduce((s, m) => s + m[k], 0) / ms.length);
-                const avgCob = ms.reduce((s, m) => s + m.cobertura, 0) / ms.length;
+                const totPdv = TRADICIONAL_DATA.visitas.reduce((s, v) => s + v.pdvs, 0);
                 return `
                   <tr class="total">
-                    <td>Prom. Ene-${lastMesC}</td>
-                    <td class="r">${avg('financiaron')}</td>
-                    <td class="r">${avg('capacitados')}</td>
-                    <td class="r"><strong>${avg('ambos')}</strong></td>
-                    <td class="r">${badge(avgCob.toFixed(1).replace('.', ',') + '%', 'y')}</td>
+                    <td style="padding:3px 6px">Total Ene-${lastMes}</td>
+                    <td class="r" style="padding:3px 6px">${fmt(totalVisitas)}</td>
+                    <td class="r" style="padding:3px 6px">${fmt(totAses)}</td>
+                    <td class="r" style="padding:3px 6px">${fmt(totPdv)}</td>
+                    <td class="r" style="padding:3px 6px">${badge(pctFormTotal.toFixed(0) + ' %', 'g')}</td>
                   </tr>
                 `;
               })()}
             </tbody>
           </table>
         </div>
+        <div style="font-size:.56rem; color:var(--gray3); margin-top:6px; line-height:1.35; flex-shrink:0">
+          * % Formación = visitas de formación / asesores activos que financiaron ese mes (&gt;100 % refleja refuerzos y formación preventiva en puntos nuevos).
+        </div>
+      </div>
 
-        <!-- Panel de Municipios Visitados -->
-        <div class="panel" style="padding:10px 14px">
-          <h3 style="margin-bottom:6px; padding-bottom:2px; font-size:.74rem; border-bottom:1px dashed rgba(18,1,128,0.1)">${icon('map-pin')} Municipios Visitados (Ene-${lastMesC})</h3>
-          <div style="display:flex; gap:14px">
-            <div style="flex:1">
-              <table class="tbl-compact" style="font-size:0.56rem; table-layout:fixed; width:100%">
+      <div class="panel" style="padding:10px 14px; display:flex; flex-direction:column; min-height:0">
+        <h3 style="margin-bottom:4px; padding-bottom:3px; font-size:.76rem; border-bottom:1px dashed rgba(18,1,128,0.1); flex-shrink:0">${icon('bar-chart-3')} Evolución de visitas por mes</h3>
+        <div class="chart-wrap" style="margin-top:6px; flex:1; min-height:0; display:flex; flex-direction:column; justify-content:space-between; gap:4px">
+          ${TRADICIONAL_DATA.visitas.map(v => {
+            const pct = (v.visitas / bestMonth.visitas * 100).toFixed(0) + '%';
+            const isPeak = v.mes === bestMonth.mes;
+            const gradient = isPeak ? 'linear-gradient(90deg, #120180, #00CD93)' : 'linear-gradient(90deg, #00CD93, #5AE280)';
+            return `
+              <div class="bar-row" style="margin:0; flex:1; display:flex; align-items:center">
+                <span class="bar-label" style="font-size:.68rem; font-weight:700; width:36px">${v.mes}</span>
+                <div class="bar-track" style="height:16px; background:rgba(18,1,128,0.06); border-radius:7px">
+                  <div class="bar-fill" data-w="${pct}" style="width:0; background:${gradient}; height:100%; border-radius:7px; transition: width 0.8s ease-out;"></div>
+                </div>
+                <span class="bar-val" style="font-size:.68rem; font-weight:800; width:34px; text-align:right">${v.visitas}</span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+        <div style="font-size:.56rem; color:var(--gray3); margin-top:6px; line-height:1.35; flex-shrink:0">
+          Tras el pico de marzo (148 visitas), el segundo semestre retomó ritmo alto con 81–98 visitas/mes (jul–oct).
+        </div>
+      </div>
+    </div>
+    <div class="alert alert-info" style="margin-top:0; margin-bottom:0; padding:10px 16px; border-left: 4px solid var(--teal); background: rgba(0,205,147,0.06); flex-shrink:0">
+      <span class="ico">${icon('shield-check')}</span>
+      <span style="font-size:.68rem; line-height:1.4; color:var(--dark)"><strong>Logro del periodo:</strong> El canal Tradicional acumula <strong>${fmt(totalVisitas)} visitas de formación</strong> (${pctFormTotal.toFixed(0)} % sobre la base activa de financiadores, superando el 100 % en los 10 meses) y un repunte sostenido en el 2S (<strong>98 visitas en septiembre y 80 en octubre</strong>).</span>
+    </div>
+    </div>
+  `;
+}
+
+function renderVentasCP() {
+  const el = document.getElementById('ventas-cp-body');
+  if (!el) return;
+
+  const cp = TRADICIONAL_DATA.ventas.cp;
+  const cpCantadas = cp.reduce((s, v) => s + v.cantadas, 0);
+  const cpPositivas = cp.reduce((s, v) => s + v.positivas, 0);
+  const cpFinanciaciones = cp.reduce((s, v) => s + v.financiaciones, 0);
+  const cpEfect = cpCantadas > 0 ? (cpPositivas / cpCantadas * 100) : 0;
+
+  const lastIdxV = cp.length - 1;
+  const lastMesV = cp[lastIdxV].mes;
+  const avgAliados = Math.round(cp.reduce((s, v) => s + v.aliados, 0) / cp.length);
+  const avgGestores = Math.round(cp.reduce((s, v) => s + v.gestores, 0) / cp.length);
+  const picoFin = cp.reduce((best, v) => v.financiaciones > best.financiaciones ? v : best, cp[0]);
+  const picoPos = cp.reduce((best, v) => v.positivas > best.positivas ? v : best, cp[0]);
+  const maxPos = Math.max(...cp.map(x => x.positivas));
+
+  el.innerHTML = `
+    <div style="height:100%; display:flex; flex-direction:column; min-height:0">
+    <div class="kpi-grid" style="gap:10px; margin-bottom:8px; flex-shrink:0">
+      <div class="kpi-card green" style="padding:8px 16px">
+        <div class="kpi-label" style="font-size:.6rem">Ventas CP Positivas Ene-${lastMesV}</div>
+        <div class="kpi-val" style="font-size:1.3rem">${fmt(cpPositivas)}</div>
+        <div class="kpi-sub" style="font-size:.54rem">De ${fmt(cpCantadas)} cantadas (${cpEfect.toFixed(1).replace('.', ',')} % efect.)</div>
+      </div>
+      <div class="kpi-card" style="padding:8px 16px">
+        <div class="kpi-label" style="font-size:.6rem">Financiaciones CP Ene-${lastMesV}</div>
+        <div class="kpi-val" style="font-size:1.3rem">${fmt(cpFinanciaciones)}</div>
+        <div class="kpi-sub" style="font-size:.54rem">${cp[lastIdxV].aliados} aliados activos a cierre</div>
+      </div>
+      <div class="kpi-card" style="padding:8px 16px">
+        <div class="kpi-label" style="font-size:.6rem">Pico Mensual CP</div>
+        <div class="kpi-val" style="font-size:1.3rem">${fmt(picoPos.positivas)}</div>
+        <div class="kpi-sub" style="font-size:.54rem">${picoPos.mes} · ${fmt(picoPos.financiaciones)} financiaciones</div>
+      </div>
+      <div class="kpi-card warn" style="padding:8px 16px">
+        <div class="kpi-label" style="font-size:.6rem">Cierre ${lastMesV} 2026</div>
+        <div class="kpi-val" style="font-size:1.3rem">${fmt(cp[lastIdxV].positivas)}</div>
+        <div class="kpi-sub" style="font-size:.54rem">${fmt(cp[lastIdxV].cantadas)} cantadas · ${fmt(cp[lastIdxV].financiaciones)} financ.</div>
+      </div>
+    </div>
+
+    <div class="two-col" style="gap:12px; flex:1; min-height:0; grid-template-rows:minmax(0,1fr)">
+      <div class="panel" style="padding:10px 14px; display:flex; flex-direction:column; min-height:0">
+        <h3 style="margin-bottom:4px; padding-bottom:3px; font-size:.74rem; flex-shrink:0">${icon('shield')} Cuota Protegida Tradicional (Como vamos)</h3>
+        <div class="tbl-wrap" style="margin-top:2px; flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden">
+          <table class="tbl-compact" style="font-size:.68rem; width:100%; height:100%; table-layout:fixed">
+            <colgroup>
+              <col style="width:12%">
+              <col style="width:13%">
+              <col style="width:14%">
+              <col style="width:16%">
+              <col style="width:15%">
+              <col style="width:15%">
+              <col style="width:15%">
+            </colgroup>
+            <thead>
+              <tr>
+                <th style="padding:3px 4px">Mes</th><th class="r" style="padding:3px 4px">Aliados</th><th class="r" style="padding:3px 4px">Gestores</th><th class="r" style="padding:3px 4px">Financ.</th>
+                <th class="r" style="padding:3px 4px">Cantadas</th><th class="r" style="padding:3px 4px">Positivas</th><th class="r" style="padding:3px 4px">% Efect.</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${cp.map(v => {
+    const pct = v.cantadas > 0 ? (v.positivas / v.cantadas * 100) : 0;
+    const bType = pct >= 75 ? 'g' : pct >= 65 ? 'y' : 'r';
+    return `
+                  <tr>
+                    <td style="padding:2px 4px"><strong>${v.mes}</strong></td>
+                    <td class="r" style="padding:2px 4px">${v.aliados}</td>
+                    <td class="r" style="padding:2px 4px">${v.gestores > 0 ? v.gestores : 'S/D'}</td>
+                    <td class="r" style="padding:2px 4px">${fmt(v.financiaciones)}</td>
+                    <td class="r" style="padding:2px 4px">${fmt(v.cantadas)}</td>
+                    <td class="r" style="padding:2px 4px"><strong>${fmt(v.positivas)}</strong></td>
+                    <td class="r" style="padding:2px 4px">${badge(pct.toFixed(1).replace('.', ',') + ' %', bType)}</td>
+                  </tr>
+                `;
+  }).join('')}
+              <tr class="total">
+                <td style="padding:3px 4px">Total</td>
+                <td class="r" style="padding:3px 4px">${avgAliados}*</td>
+                <td class="r" style="padding:3px 4px">${avgGestores}*</td>
+                <td class="r" style="padding:3px 4px">${fmt(cpFinanciaciones)}</td>
+                <td class="r" style="padding:3px 4px">${fmt(cpCantadas)}</td>
+                <td class="r" style="padding:3px 4px">${fmt(cpPositivas)}</td>
+                <td class="r" style="padding:3px 4px">${badge(cpEfect.toFixed(1).replace('.', ',') + ' %', 'g')}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel" style="padding:10px 14px; display:flex; flex-direction:column; min-height:0">
+        <h3 style="margin-bottom:4px; padding-bottom:3px; font-size:.74rem; border-bottom:1px dashed rgba(18,1,128,0.1); flex-shrink:0">${icon('bar-chart-3')} Evolución mensual de ventas positivas CP</h3>
+        <div class="chart-wrap" style="margin-top:6px; flex:1; min-height:0; display:flex; flex-direction:column; justify-content:space-between; gap:4px">
+          ${cp.map(v => {
+    const pct = maxPos > 0 ? (v.positivas / maxPos * 100).toFixed(0) + '%' : '0%';
+    const isPeak = v.mes === picoPos.mes;
+    const gradient = isPeak ? 'linear-gradient(90deg, #120180, #00CD93)' : 'linear-gradient(90deg, #00CD93, #5AE280)';
+    return `
+              <div class="bar-row" style="margin:0; flex:1; display:flex; align-items:center">
+                <span class="bar-label" style="font-size:.68rem; font-weight:700; width:36px">${v.mes}</span>
+                <div class="bar-track" style="height:16px; background:rgba(18,1,128,0.06); border-radius:7px">
+                  <div class="bar-fill" data-w="${pct}" style="width:0; background:${gradient}; height:100%; border-radius:7px; transition: width 0.8s ease-out;"></div>
+                </div>
+                <span class="bar-val" style="font-size:.68rem; font-weight:800; width:46px; text-align:right">${fmt(v.positivas)}</span>
+              </div>
+            `;
+  }).join('')}
+        </div>
+        <div style="font-size:.56rem; color:var(--gray3); margin-top:6px; line-height:1.35; flex-shrink:0">
+          * Aliados y Gestores en la fila de total corresponden al promedio mensual de la estructura activa del canal.
+        </div>
+      </div>
+    </div>
+
+    <div class="alert alert-info" style="margin-top:8px; margin-bottom:0; padding:10px 16px; border-left: 4px solid var(--green); background: rgba(90,226,128,0.08); flex-shrink:0">
+      <span class="ico">${icon('trending-up')}</span>
+      <span style="font-size:.68rem; line-height:1.4; color:var(--dark)"><strong>Logro Cuota Protegida:</strong> el canal Tradicional acumula a cierre de octubre <strong>${fmt(cpPositivas)} ventas positivas</strong> de Cuota Protegida sobre <strong>${fmt(cpFinanciaciones)} financiaciones</strong>; ${picoFin.mes} registró el mayor volumen de financiaciones (<strong>${fmt(picoFin.financiaciones)}</strong>) y ${picoPos.mes} el pico de ventas positivas (<strong>${fmt(picoPos.positivas)}</strong>).</span>
+    </div>
+    </div>
+  `;
+}
+
+function renderVentasRS() {
+  const el = document.getElementById('ventas-rs-body');
+  if (!el) return;
+
+  const rs = TRADICIONAL_DATA.ventas.rs;
+  const rsCantadas = rs.reduce((s, v) => s + v.cantadas, 0);
+  const rsPositivas = rs.reduce((s, v) => s + v.positivas, 0);
+  const rsFinanciaciones = rs.reduce((s, v) => s + v.financiaciones, 0);
+  const rsComp = rs.filter(v => !v.cantadasNoComparable);
+  const rsEfectComp = rsComp.reduce((s, v) => s + v.cantadas, 0) > 0
+    ? (rsComp.reduce((s, v) => s + v.positivas, 0) / rsComp.reduce((s, v) => s + v.cantadas, 0) * 100) : 0;
+
+  const lastIdxV = rs.length - 1;
+  const lastMesV = rs[lastIdxV].mes;
+  const avgAliados = Math.round(rs.reduce((s, v) => s + v.aliados, 0) / rs.length);
+  const avgGestores = Math.round(rs.reduce((s, v) => s + v.gestores, 0) / rs.length);
+  const picoFin = rs.reduce((best, v) => v.financiaciones > best.financiaciones ? v : best, rs[0]);
+  const picoPos = rs.reduce((best, v) => v.positivas > best.positivas ? v : best, rs[0]);
+  const maxPos = Math.max(...rs.map(x => x.positivas));
+
+  el.innerHTML = `
+    <div style="height:100%; display:flex; flex-direction:column; min-height:0">
+    <div class="kpi-grid" style="gap:10px; margin-bottom:8px; flex-shrink:0">
+      <div class="kpi-card green" style="padding:8px 16px">
+        <div class="kpi-label" style="font-size:.6rem">Ventas RS Positivas Ene-${lastMesV}</div>
+        <div class="kpi-val" style="font-size:1.3rem">${fmt(rsPositivas)}</div>
+        <div class="kpi-sub" style="font-size:.54rem">${rsEfectComp.toFixed(1).replace('.', ',')} % efect. sobre meses comparables</div>
+      </div>
+      <div class="kpi-card" style="padding:8px 16px">
+        <div class="kpi-label" style="font-size:.6rem">Financiaciones RS Ene-${lastMesV}</div>
+        <div class="kpi-val" style="font-size:1.3rem">${fmt(rsFinanciaciones)}</div>
+        <div class="kpi-sub" style="font-size:.54rem">${rs[lastIdxV].aliados} aliados activos a cierre</div>
+      </div>
+      <div class="kpi-card" style="padding:8px 16px">
+        <div class="kpi-label" style="font-size:.6rem">Pico Mensual RS</div>
+        <div class="kpi-val" style="font-size:1.3rem">${fmt(picoPos.positivas)}</div>
+        <div class="kpi-sub" style="font-size:.54rem">${picoPos.mes} · ${fmt(picoPos.financiaciones)} financiaciones</div>
+      </div>
+      <div class="kpi-card warn" style="padding:8px 16px">
+        <div class="kpi-label" style="font-size:.6rem">Cierre ${lastMesV} 2026</div>
+        <div class="kpi-val" style="font-size:1.3rem">${fmt(rs[lastIdxV].positivas)}</div>
+        <div class="kpi-sub" style="font-size:.54rem">${fmt(rs[lastIdxV].cantadas)} cantadas · ${fmt(rs[lastIdxV].financiaciones)} financ.</div>
+      </div>
+    </div>
+
+    <div class="two-col" style="gap:12px; flex:1; min-height:0; grid-template-rows:minmax(0,1fr)">
+      <div class="panel" style="padding:10px 14px; display:flex; flex-direction:column; min-height:0">
+        <h3 style="margin-bottom:4px; padding-bottom:3px; font-size:.74rem; flex-shrink:0">${icon('bike')} Rueda Seguro Tradicional (Como vamos)</h3>
+        <div class="tbl-wrap" style="margin-top:2px; flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden">
+          <table class="tbl-compact" style="font-size:.68rem; width:100%; height:100%; table-layout:fixed">
+            <colgroup>
+              <col style="width:12%">
+              <col style="width:13%">
+              <col style="width:14%">
+              <col style="width:16%">
+              <col style="width:15%">
+              <col style="width:15%">
+              <col style="width:15%">
+            </colgroup>
+            <thead>
+              <tr>
+                <th style="padding:3px 4px">Mes</th><th class="r" style="padding:3px 4px">Aliados</th><th class="r" style="padding:3px 4px">Gestores</th><th class="r" style="padding:3px 4px">Financ.</th>
+                <th class="r" style="padding:3px 4px">Cantadas</th><th class="r" style="padding:3px 4px">Positivas</th><th class="r" style="padding:3px 4px">% Efect.</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rs.map(v => {
+    const pct = v.cantadas > 0 ? Math.min(100, v.positivas / v.cantadas * 100) : 0;
+    const bType = v.cantadasNoComparable ? 'g' : (pct >= 70 ? 'g' : pct >= 55 ? 'y' : 'r');
+    const showEfect = v.cantadasNoComparable ? '100 %*' : `${pct.toFixed(1).replace('.', ',')} %`;
+    return `
+                  <tr>
+                    <td style="padding:2px 4px"><strong>${v.mes}</strong></td>
+                    <td class="r" style="padding:2px 4px">${v.aliados}</td>
+                    <td class="r" style="padding:2px 4px">${v.gestores > 0 ? v.gestores : 'S/D'}</td>
+                    <td class="r" style="padding:2px 4px">${fmt(v.financiaciones)}</td>
+                    <td class="r" style="padding:2px 4px;${v.cantadasNoComparable ? 'color:var(--gray3)' : ''}">${fmt(v.cantadas)}${v.cantadasNoComparable ? '*' : ''}</td>
+                    <td class="r" style="padding:2px 4px"><strong>${fmt(v.positivas)}</strong></td>
+                    <td class="r" style="padding:2px 4px">${badge(showEfect, bType)}</td>
+                  </tr>
+                `;
+  }).join('')}
+              <tr class="total">
+                <td style="padding:3px 4px">Total</td>
+                <td class="r" style="padding:3px 4px">${avgAliados}*</td>
+                <td class="r" style="padding:3px 4px">${avgGestores}*</td>
+                <td class="r" style="padding:3px 4px">${fmt(rsFinanciaciones)}</td>
+                <td class="r" style="padding:3px 4px">${fmt(rsCantadas)}</td>
+                <td class="r" style="padding:3px 4px">${fmt(rsPositivas)}</td>
+                <td class="r" style="padding:3px 4px">${badge(rsEfectComp.toFixed(1).replace('.', ',') + ' %*', 'g')}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel" style="padding:10px 14px; display:flex; flex-direction:column; min-height:0">
+        <h3 style="margin-bottom:4px; padding-bottom:3px; font-size:.74rem; border-bottom:1px dashed rgba(18,1,128,0.1); flex-shrink:0">${icon('bar-chart-3')} Evolución mensual de ventas positivas RS</h3>
+        <div class="chart-wrap" style="margin-top:6px; flex:1; min-height:0; display:flex; flex-direction:column; justify-content:space-between; gap:4px">
+          ${rs.map(v => {
+    const pct = maxPos > 0 ? (v.positivas / maxPos * 100).toFixed(0) + '%' : '0%';
+    const isPeak = v.mes === picoPos.mes;
+    const gradient = isPeak ? 'linear-gradient(90deg, #120180, #00CD93)' : 'linear-gradient(90deg, #00CD93, #5AE280)';
+    return `
+              <div class="bar-row" style="margin:0; flex:1; display:flex; align-items:center">
+                <span class="bar-label" style="font-size:.68rem; font-weight:700; width:36px">${v.mes}</span>
+                <div class="bar-track" style="height:16px; background:rgba(18,1,128,0.06); border-radius:7px">
+                  <div class="bar-fill" data-w="${pct}" style="width:0; background:${gradient}; height:100%; border-radius:7px; transition: width 0.8s ease-out;"></div>
+                </div>
+                <span class="bar-val" style="font-size:.68rem; font-weight:800; width:46px; text-align:right">${fmt(v.positivas)}</span>
+              </div>
+            `;
+  }).join('')}
+        </div>
+        <div style="font-size:.56rem; color:var(--gray3); margin-top:6px; line-height:1.35; flex-shrink:0">
+          * Aliados y Gestores en la fila de total corresponden al promedio mensual de la estructura activa del canal. Cantadas con * (may-jun-jul-oct): Como Vamos dejó de trackear bien esta base esos meses (gestores cae de 45 a 9 en agosto) — las ventas positivas, reales, siguen del acumulado, por eso superan a "cantadas" ahí.
+        </div>
+      </div>
+    </div>
+
+    <div class="alert alert-info" style="margin-top:8px; margin-bottom:0; padding:10px 16px; border-left: 4px solid var(--teal); background: rgba(0,205,147,0.06); flex-shrink:0">
+      <span class="ico">${icon('trending-up')}</span>
+      <span style="font-size:.68rem; line-height:1.4; color:var(--dark)"><strong>Logro Rueda Seguro:</strong> el canal Tradicional alcanza a cierre de octubre <strong>${fmt(rsPositivas)} ventas positivas</strong> en Rueda Seguro sobre <strong>${fmt(rsFinanciaciones)} financiaciones</strong> de motocicletas; ${picoFin.mes} registró el pico de financiaciones (<strong>${fmt(picoFin.financiaciones)}</strong>) y ${picoPos.mes} el máximo de ventas positivas (<strong>${fmt(picoPos.positivas)}</strong>).</span>
+    </div>
+    </div>
+  `;
+}
+
+function renderCoberturaCP() {
+  const el = document.getElementById('cobertura-cp-body');
+  if (!el) return;
+
+  const aliados = TRADICIONAL_DATA.cobertura.aliados;
+  // Cobertura sobre el universo total identificado del aliado: Capacitados / (Financiaron + Capacitados - Ambos)
+  // Siempre acotada a 0–100 %, sin sobreestimación por denominadores pequeños.
+  const calcCobUniv = a => {
+    const univ = a.financiaron + a.capacitados - a.ambos;
+    return univ > 0 ? (a.capacitados / univ * 100) : 0;
+  };
+  const colCP = [...(TRADICIONAL_DATA.cobertura.aliadosCP || aliados.filter(a => a.producto === 'CP'))]
+    .sort((a, b) => b.capacitados - a.capacitados || a.aliado.localeCompare(b.aliado));
+  const mesesCP = TRADICIONAL_DATA.cobertura.mesesCP || TRADICIONAL_DATA.cobertura.meses;
+  const mapaCP = TRADICIONAL_DATA.mapaCP || TRADICIONAL_DATA.mapa;
+
+  const totCPFin = colCP.reduce((s, a) => s + a.financiaron, 0);
+  const totCPCap = colCP.reduce((s, a) => s + a.capacitados, 0);
+  const totCPAmb = colCP.reduce((s, a) => s + a.ambos, 0);
+  const totCPUniv = totCPFin + totCPCap - totCPAmb;
+  const cobCPPct = totCPUniv > 0 ? (totCPCap / totCPUniv * 100) : 0;
+  const totVisitasGeo = mapaCP.reduce((s, pt) => s + pt.visits, 0);
+
+  const lastMesC = TRADICIONAL_DATA.visitas[TRADICIONAL_DATA.visitas.length - 1].mes;
+  // mesesCP/colCP siguen al último "Como vamos"/conciliación cerrado (puede ir más
+  // atrás que visitas/mapa, que ya incorporan el formulario de formación más reciente).
+  const lastMesCob = mesesCP[mesesCP.length - 1].mes;
+  const colSizeCP = Math.ceil(mapaCP.length / 3);
+  const mapaColsCP = [
+    mapaCP.slice(0, colSizeCP),
+    mapaCP.slice(colSizeCP, colSizeCP * 2),
+    mapaCP.slice(colSizeCP * 2),
+  ];
+  const miniBadge = (txt, type) => {
+    const c = { g: ['rgba(0,205,147,.15)', '#008060'], r: ['rgba(255,107,53,.15)', '#c44a1a'], y: ['rgba(255,200,0,.2)', '#8a6200'] }[type];
+    return `<span style="display:inline-block;padding:0 5px;border-radius:8px;font-size:.54rem;font-weight:700;line-height:1.35;background:${c[0]};color:${c[1]};white-space:nowrap">${txt}</span>`;
+  };
+
+  el.innerHTML = `
+    <div style="height:100%; display:flex; flex-direction:column; min-height:0; padding-bottom:14px; box-sizing:border-box">
+    <div class="kpi-grid" style="gap:10px; margin-bottom:10px; flex-shrink:0">
+      <div class="kpi-card green" style="padding:7px 14px">
+        <div class="kpi-label" style="font-size:.58rem">Cobertura Acumulada CP</div>
+        <div class="kpi-val" style="font-size:1.25rem">${cobCPPct.toFixed(1).replace('.', ',')} %</div>
+        <div class="kpi-sub" style="font-size:.52rem">${totCPCap} capacitados sobre ${totCPUniv} asesores del universo</div>
+      </div>
+      <div class="kpi-card" style="padding:7px 14px">
+        <div class="kpi-label" style="font-size:.58rem">Aliados CP Evaluados</div>
+        <div class="kpi-val" style="font-size:1.25rem">${colCP.length}</div>
+        <div class="kpi-sub" style="font-size:.52rem">${totCPFin} asesores financiaron en Ene-${lastMesCob}</div>
+      </div>
+      <div class="kpi-card" style="padding:7px 14px">
+        <div class="kpi-label" style="font-size:.58rem">Asesores Capacitados CP</div>
+        <div class="kpi-val" style="font-size:1.25rem">${totCPCap}</div>
+        <div class="kpi-sub" style="font-size:.52rem">Únicos por aliado en Ene-${lastMesCob} 2026</div>
+      </div>
+      <div class="kpi-card" style="padding:7px 14px">
+        <div class="kpi-label" style="font-size:.58rem">Zonas Visitadas CP</div>
+        <div class="kpi-val" style="font-size:1.25rem">${mapaCP.length}</div>
+        <div class="kpi-sub" style="font-size:.52rem">${totVisitasGeo} visitas en aliados de Cuota Protegida</div>
+      </div>
+    </div>
+
+    <div class="two-col" style="gap:12px; flex:1; min-height:0; grid-template-columns:0.95fr 1.15fr; grid-template-rows:minmax(0,1fr)">
+      <!-- Columna Izquierda (estilo Retail): Cobertura por Mes a altura completa -->
+      <div class="panel" style="padding:10px 14px; display:flex; flex-direction:column; min-height:0">
+        <h3 style="margin-bottom:4px; padding-bottom:4px; font-size:.74rem; flex-shrink:0">${icon('calendar')} Cobertura por Mes · Aliados CP (Ene-${lastMesCob})</h3>
+        <p style="font-size:.58rem; color:var(--gray3); margin:0 0 6px; flex-shrink:0">
+          Asesores capacitados por mes y porcentaje de cobertura sobre el universo activo de Cuota Protegida (0–100 %).
+        </p>
+        <div class="tbl-wrap" style="margin-top:0; flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden">
+          <table class="tbl-compact" style="width:100%; height:100%; table-layout:fixed; font-size:.68rem">
+            <colgroup>
+              <col style="width:20%">
+              <col style="width:24%">
+              <col style="width:28%">
+              <col style="width:28%">
+            </colgroup>
+            <thead>
+              <tr>
+                <th style="padding:4px 8px">Mes</th>
+                <th class="r" style="padding:4px 8px">Financiaron</th>
+                <th class="r" style="padding:4px 8px">Capacitados</th>
+                <th class="r" style="padding:4px 8px">Cobertura %</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${mesesCP.map(m => {
+    const cob = calcCobUniv(m);
+    const bType = cob >= 50 ? 'g' : cob >= 30 ? 'y' : 'r';
+    return `
+                <tr>
+                  <td style="padding:2px 8px"><strong>${m.mes}</strong></td>
+                  <td class="r" style="padding:2px 8px">${m.financiaron}</td>
+                  <td class="r" style="padding:2px 8px"><strong>${m.capacitados}</strong></td>
+                  <td class="r" style="padding:2px 8px">${badge(cob.toFixed(1).replace('.', ',') + ' %', bType)}</td>
+                </tr>
+              `;
+  }).join('')}
+              ${(() => {
+      const avg = k => Math.round(mesesCP.reduce((s, m) => s + m[k], 0) / mesesCP.length);
+      const totMFin = mesesCP.reduce((s, m) => s + m.financiaron, 0);
+      const totMCap = mesesCP.reduce((s, m) => s + m.capacitados, 0);
+      const totMAmb = mesesCP.reduce((s, m) => s + m.ambos, 0);
+      const totMUniv = totMFin + totMCap - totMAmb;
+      const totCob = totMUniv > 0 ? (totMCap / totMUniv * 100) : 0;
+      return `
+                <tr class="total">
+                  <td style="padding:4px 8px">Prom. Ene-${lastMesCob}</td>
+                  <td class="r" style="padding:4px 8px">${avg('financiaron')}</td>
+                  <td class="r" style="padding:4px 8px">${avg('capacitados')}</td>
+                  <td class="r" style="padding:4px 8px">${badge(totCob.toFixed(1).replace('.', ',') + ' %', totCob >= 40 ? 'g' : 'y')}</td>
+                </tr>
+              `;
+    })()}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Columna Derecha (estilo Retail): Aliados CP arriba + Municipios 3 cols abajo -->
+      <div style="display:flex; flex-direction:column; gap:10px; min-height:0">
+        <div class="panel" style="padding:10px 14px; display:flex; flex-direction:column; gap:6px; flex:1.35; min-height:0">
+          <div style="display:flex; flex-direction:column; flex:1; min-height:0">
+            <h3 style="margin-bottom:4px; padding-bottom:4px; font-size:.74rem; flex-shrink:0">${icon('shield')} Capacitados y cobertura real por aliado · CP (Ene-${lastMesCob})</h3>
+            <div class="tbl-wrap" style="margin-top:2px; flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden">
+              <table class="tbl-compact" style="width:100%; height:100%; table-layout:fixed; font-size:.64rem">
                 <colgroup>
-                  <col style="width:75%">
-                  <col style="width:25%">
+                  <col style="width:58%">
+                  <col style="width:20%">
+                  <col style="width:22%">
                 </colgroup>
+                <thead>
+                  <tr>
+                    <th style="padding:3px 8px">Aliado CP</th>
+                    <th class="r" style="padding:3px 8px">Capacitados</th>
+                    <th class="r" style="padding:3px 8px">Cobertura</th>
+                  </tr>
+                </thead>
                 <tbody>
-                  ${TRADICIONAL_DATA.mapa.slice(0, halfMapa).map(pt => `
+                  ${colCP.map(a => {
+    const pct = totCPCap > 0 ? (a.capacitados / totCPCap * 100) : 0;
+    const showCob = `${pct.toFixed(1).replace('.', ',')} %`;
+    const bType = pct >= 10 ? 'g' : pct >= 4 ? 'y' : 'r';
+    return `
                     <tr>
-                      <td style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"><strong>${pt.name}</strong></td>
-                      <td class="r" style="color:var(--teal)">${pt.visits}</td>
+                      <td style="padding:1.5px 8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${a.aliado}"><strong>${a.aliado}</strong></td>
+                      <td class="r" style="padding:1.5px 8px"><strong>${a.capacitados}</strong></td>
+                      <td class="r" style="padding:1.5px 8px">${miniBadge(showCob, bType)}</td>
                     </tr>
-                  `).join('')}
-                </tbody>
-              </table>
-            </div>
-            <div style="flex:1">
-              <table class="tbl-compact" style="font-size:0.56rem; table-layout:fixed; width:100%">
-                <colgroup>
-                  <col style="width:75%">
-                  <col style="width:25%">
-                </colgroup>
-                <tbody>
-                  ${TRADICIONAL_DATA.mapa.slice(halfMapa).map(pt => `
-                    <tr>
-                      <td style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"><strong>${pt.name}</strong></td>
-                      <td class="r" style="color:var(--teal)">${pt.visits}</td>
-                    </tr>
-                  `).join('')}
+                  `;
+  }).join('')}
+                  <tr class="total">
+                    <td style="padding:3px 8px">Total CP (${colCP.length} aliados)</td>
+                    <td class="r" style="padding:3px 8px"><strong>${totCPCap}</strong></td>
+                    <td class="r" style="padding:3px 8px">${miniBadge('100,0 %', 'g')}</td>
+                  </tr>
                 </tbody>
               </table>
             </div>
           </div>
+          ${(() => {
+            const top3 = colCP.slice(0, 3);
+            const top3Sum = top3.reduce((s, a) => s + a.capacitados, 0);
+            const top3Pct = totCPCap > 0 ? Math.round(top3Sum / totCPCap * 100) : 0;
+            const desc = top3.map(a => `<strong>${a.aliado} (${(a.capacitados / totCPCap * 100).toFixed(1).replace('.', ',')} %)</strong>`).join(', ');
+            return `<div style="font-size:.54rem; color:var(--gray3); line-height:1.3; flex-shrink:0"><strong>Destacados CP:</strong> el Top 3 concentra el <strong>${top3Pct} %</strong> de los ${totCPCap} asesores capacitados: ${desc}.</div>`;
+          })()}
+        </div>
+
+        <div class="panel" style="padding:10px 14px; display:flex; flex-direction:column; flex:0.75; min-height:0">
+          <h3 style="margin-bottom:4px; padding-bottom:4px; font-size:.74rem; flex-shrink:0">${icon('map-pin')} Municipios Visitados · Aliados CP (Ene-${lastMesC})</h3>
+          <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; flex:1; min-height:0; align-items:stretch">
+            ${mapaColsCP.map(col => `
+              <div style="display:flex; flex-direction:column; justify-content:space-between">
+                <table class="tbl-compact" style="font-size:.60rem; table-layout:fixed; width:100%; height:100%">
+                  <colgroup><col style="width:76%"><col style="width:24%"></colgroup>
+                  <tbody>
+                    ${col.map(pt => `
+                      <tr>
+                        <td style="padding:1.5px 4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis"><strong>${pt.name}</strong></td>
+                        <td class="r" style="padding:1.5px 4px; font-weight:700; color:var(--teal)">${pt.visits}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `).join('')}
+          </div>
         </div>
       </div>
+    </div>
+    </div>
+  `;
+}
+
+function renderCoberturaRS() {
+  const el = document.getElementById('cobertura-rs-body');
+  if (!el) return;
+
+  const aliados = TRADICIONAL_DATA.cobertura.aliados;
+  // Cobertura sobre el universo total identificado: Capacitados / (Financiaron + Capacitados - Ambos)
+  // Siempre acotada a 0–100 %, sin porcentajes inflados (>100 %) por denominadores pequeños.
+  const calcCobRS = a => {
+    const univ = a.financiaron + a.capacitados - a.ambos;
+    return univ > 0 ? (a.capacitados / univ * 100) : 0;
+  };
+  const colRS = [...(TRADICIONAL_DATA.cobertura.aliadosRS || aliados.filter(a => a.producto === 'RS'))]
+    .sort((a, b) => b.capacitados - a.capacitados || a.aliado.localeCompare(b.aliado));
+  const mesesRS = TRADICIONAL_DATA.cobertura.mesesRS || TRADICIONAL_DATA.cobertura.meses;
+  const mapaRS = TRADICIONAL_DATA.mapaRS || TRADICIONAL_DATA.mapa;
+
+  const totRSFin = colRS.reduce((s, a) => s + a.financiaron, 0);
+  const totRSCap = colRS.reduce((s, a) => s + a.capacitados, 0);
+  const totRSAmb = colRS.reduce((s, a) => s + a.ambos, 0);
+  const totRSUniv = totRSFin + totRSCap - totRSAmb;
+  const cobRSPct = totRSUniv > 0 ? (totRSCap / totRSUniv * 100) : 0;
+  const totVisitasGeo = mapaRS.reduce((s, pt) => s + pt.visits, 0);
+
+  const lastMesC = TRADICIONAL_DATA.visitas[TRADICIONAL_DATA.visitas.length - 1].mes;
+  // mesesRS/colRS siguen al último "Como vamos"/conciliación cerrado (puede ir más
+  // atrás que visitas/mapa, que ya incorporan el formulario de formación más reciente).
+  const lastMesCob = mesesRS[mesesRS.length - 1].mes;
+  const colSizeRS = Math.ceil(mapaRS.length / 3);
+  const mapaColsRS = [
+    mapaRS.slice(0, colSizeRS),
+    mapaRS.slice(colSizeRS, colSizeRS * 2),
+    mapaRS.slice(colSizeRS * 2),
+  ];
+  const miniBadge = (txt, type) => {
+    const c = { g: ['rgba(0,205,147,.15)', '#008060'], r: ['rgba(255,107,53,.15)', '#c44a1a'], y: ['rgba(255,200,0,.2)', '#8a6200'] }[type];
+    return `<span style="display:inline-block;padding:0 5px;border-radius:8px;font-size:.52rem;font-weight:700;line-height:1.3;background:${c[0]};color:${c[1]};white-space:nowrap">${txt}</span>`;
+  };
+
+  el.innerHTML = `
+    <div style="height:100%; display:flex; flex-direction:column; min-height:0; padding-bottom:14px; box-sizing:border-box">
+    <div class="kpi-grid" style="gap:10px; margin-bottom:10px; flex-shrink:0">
+      <div class="kpi-card green" style="padding:7px 14px">
+        <div class="kpi-label" style="font-size:.58rem">Cobertura Acumulada RS</div>
+        <div class="kpi-val" style="font-size:1.25rem">${cobRSPct.toFixed(1).replace('.', ',')} %</div>
+        <div class="kpi-sub" style="font-size:.52rem">${totRSCap} capacitados sobre ${totRSUniv} asesores del universo</div>
+      </div>
+      <div class="kpi-card" style="padding:7px 14px">
+        <div class="kpi-label" style="font-size:.58rem">Aliados RS Evaluados</div>
+        <div class="kpi-val" style="font-size:1.25rem">${colRS.length}</div>
+        <div class="kpi-sub" style="font-size:.52rem">${totRSFin} asesores financiaron en Ene-${lastMesCob}</div>
+      </div>
+      <div class="kpi-card" style="padding:7px 14px">
+        <div class="kpi-label" style="font-size:.58rem">Asesores Capacitados RS</div>
+        <div class="kpi-val" style="font-size:1.25rem">${totRSCap}</div>
+        <div class="kpi-sub" style="font-size:.52rem">Únicos por aliado en Ene-${lastMesCob} 2026</div>
+      </div>
+      <div class="kpi-card" style="padding:7px 14px">
+        <div class="kpi-label" style="font-size:.58rem">Zonas Visitadas RS</div>
+        <div class="kpi-val" style="font-size:1.25rem">${mapaRS.length}</div>
+        <div class="kpi-sub" style="font-size:.52rem">${totVisitasGeo} visitas en aliados de Rueda Seguro</div>
+      </div>
+    </div>
+
+    <div class="two-col" style="gap:12px; flex:1; min-height:0; grid-template-columns:0.95fr 1.15fr; grid-template-rows:minmax(0,1fr)">
+      <!-- Columna Izquierda (estilo Retail): Cobertura por Mes a altura completa -->
+      <div class="panel" style="padding:10px 14px; display:flex; flex-direction:column; min-height:0">
+        <h3 style="margin-bottom:4px; padding-bottom:4px; font-size:.74rem; flex-shrink:0">${icon('calendar')} Cobertura por Mes · Aliados RS (Ene-${lastMesCob})</h3>
+        <p style="font-size:.58rem; color:var(--gray3); margin:0 0 6px; flex-shrink:0">
+          Asesores capacitados por mes y porcentaje de cobertura sobre el universo activo de Rueda Seguro (0–100 %).
+        </p>
+        <div class="tbl-wrap" style="margin-top:0; flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden">
+          <table class="tbl-compact" style="width:100%; height:100%; table-layout:fixed; font-size:.68rem">
+            <colgroup>
+              <col style="width:20%">
+              <col style="width:24%">
+              <col style="width:28%">
+              <col style="width:28%">
+            </colgroup>
+            <thead>
+              <tr>
+                <th style="padding:4px 8px">Mes</th>
+                <th class="r" style="padding:4px 8px">Financiaron</th>
+                <th class="r" style="padding:4px 8px">Capacitados</th>
+                <th class="r" style="padding:4px 8px">Cobertura %</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${mesesRS.map(m => {
+    const cob = calcCobRS(m);
+    const bType = cob >= 60 ? 'g' : cob >= 35 ? 'y' : 'r';
+    return `
+                <tr>
+                  <td style="padding:2px 8px"><strong>${m.mes}</strong></td>
+                  <td class="r" style="padding:2px 8px">${m.financiaron}</td>
+                  <td class="r" style="padding:2px 8px"><strong>${m.capacitados}</strong></td>
+                  <td class="r" style="padding:2px 8px">${badge(cob.toFixed(1).replace('.', ',') + ' %', bType)}</td>
+                </tr>
+              `;
+  }).join('')}
+              ${(() => {
+      const avg = k => Math.round(mesesRS.reduce((s, m) => s + m[k], 0) / mesesRS.length);
+      const totMFin = mesesRS.reduce((s, m) => s + m.financiaron, 0);
+      const totMCap = mesesRS.reduce((s, m) => s + m.capacitados, 0);
+      const totMAmb = mesesRS.reduce((s, m) => s + m.ambos, 0);
+      const totMUniv = totMFin + totMCap - totMAmb;
+      const totCob = totMUniv > 0 ? (totMCap / totMUniv * 100) : 0;
+      return `
+                <tr class="total">
+                  <td style="padding:4px 8px">Prom. Ene-${lastMesCob}</td>
+                  <td class="r" style="padding:4px 8px">${avg('financiaron')}</td>
+                  <td class="r" style="padding:4px 8px">${avg('capacitados')}</td>
+                  <td class="r" style="padding:4px 8px">${badge(totCob.toFixed(1).replace('.', ',') + ' %', 'g')}</td>
+                </tr>
+              `;
+    })()}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Columna Derecha (estilo Retail): Aliados RS arriba + Municipios 3 cols abajo -->
+      <div style="display:flex; flex-direction:column; gap:10px; min-height:0">
+        <div class="panel" style="padding:10px 14px; display:flex; flex-direction:column; gap:4px; flex:1.55; min-height:0">
+          <h3 style="margin-bottom:3px; padding-bottom:3px; font-size:.74rem; flex-shrink:0">${icon('bike')} Capacitados y cobertura real por aliado · RS (Ene-${lastMesCob})</h3>
+          <div class="tbl-wrap" style="margin-top:0; flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden">
+            <table class="tbl-compact" style="width:100%; height:100%; table-layout:fixed; font-size:.58rem">
+              <colgroup>
+                <col style="width:58%">
+                <col style="width:20%">
+                <col style="width:22%">
+              </colgroup>
+              <thead>
+                <tr>
+                  <th style="padding:2px 8px">Aliado RS</th>
+                  <th class="r" style="padding:2px 8px">Capacitados</th>
+                  <th class="r" style="padding:2px 8px">Cobertura</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${colRS.map(a => {
+    const pct = totRSCap > 0 ? (a.capacitados / totRSCap * 100) : 0;
+    const showCob = `${pct.toFixed(1).replace('.', ',')} %`;
+    const bType = pct >= 10 ? 'g' : pct >= 4 ? 'y' : 'r';
+    return `
+                  <tr>
+                    <td style="padding:1px 8px; line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${a.aliado}"><strong>${a.aliado}</strong></td>
+                    <td class="r" style="padding:1px 8px; line-height:1.15"><strong>${a.capacitados}</strong></td>
+                    <td class="r" style="padding:1px 8px; line-height:1.15">${miniBadge(showCob, bType)}</td>
+                  </tr>
+                `;
+  }).join('')}
+                <tr class="total">
+                  <td style="padding:2px 8px; line-height:1.15">Total RS (${colRS.length} aliados)</td>
+                  <td class="r" style="padding:2px 8px; line-height:1.15"><strong>${totRSCap}</strong></td>
+                  <td class="r" style="padding:2px 8px; line-height:1.15">${miniBadge('100,0 %', 'g')}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel" style="padding:8px 14px; display:flex; flex-direction:column; flex:0.55; min-height:0">
+          <h3 style="margin-bottom:4px; padding-bottom:3px; font-size:.74rem; flex-shrink:0">${icon('map-pin')} Municipios Visitados · Aliados RS (Ene-${lastMesC})</h3>
+          <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; flex:1; min-height:0; align-items:stretch">
+            ${mapaColsRS.map(col => `
+              <div style="display:flex; flex-direction:column; justify-content:space-between">
+                <table class="tbl-compact" style="font-size:.60rem; table-layout:fixed; width:100%; height:100%">
+                  <colgroup><col style="width:76%"><col style="width:24%"></colgroup>
+                  <tbody>
+                    ${col.map(pt => `
+                      <tr>
+                        <td style="padding:1.5px 4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis"><strong>${pt.name}</strong></td>
+                        <td class="r" style="padding:1.5px 4px; font-weight:700; color:var(--teal)">${pt.visits}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+    </div>
     </div>
   `;
 }

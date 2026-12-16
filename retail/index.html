@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Informe Canal Retail 2026 · Xuma</title>
   <meta name="description"
-    content="Informe ejecutivo Canal Retail 2026 (corte agosto): visitas de formación, ventas, cobertura de PDV y estrategia de formación." />
+    content="Informe ejecutivo Canal Retail 2026 (corte octubre): visitas de formación, ventas, cobertura de PDV y estrategia de formación." />
 
   <!-- Leaflet CSS (vendorizado en dash/core/leaflet — sitio autocontenido, sin CDN) -->
   <link rel="stylesheet" href="../core/leaflet/leaflet.css" />
@@ -55,8 +55,14 @@
     .custom-popup .leaflet-popup-close-button {
       color: rgba(255, 255, 255, 0.7) !important;
     }
-    #home-btn { display: none !important; }
-    .s-header .s-tag { display: none !important; }
+
+    #home-btn {
+      display: none !important;
+    }
+
+    .s-header .s-tag {
+      display: none !important;
+    }
   </style>
 </head>
 
@@ -64,7 +70,7 @@
 
   <a id="home-btn" href="../index.html" title="Volver al portal de canales">⌂ PORTAL</a>
   <div id="progress" style="width:0"></div>
-  <div id="counter">1 / 3</div>
+  <div id="counter">1 / 4</div>
   <button id="prev-btn" title="Anterior (←)">&#8592;</button>
   <button id="next-btn" title="Siguiente (→)">&#8594;</button>
 
@@ -74,7 +80,7 @@
       <!-- ══════════ SLIDE 0 · VISITAS DE FORMACIÓN ══════════ -->
       <div class="slide slide-content active" data-label="Formación">
         <div class="s-header">
-          <h2>Ejecución de Visitas de Formación · Ene-Ago 2026</h2>
+          <h2>Ejecución de Visitas de Formación · Ene-Nov 2026</h2>
           <span class="s-tag">Retail · Formación</span>
         </div>
         <div class="s-body" id="formacion-body">
@@ -93,17 +99,26 @@
         </div>
       </div>
 
-      <!-- ══════════ SLIDE 2 · VENTAS ══════════ -->
-      <div class="slide slide-content" data-label="Ventas">
+      <!-- ══════════ SLIDE 2 · VENTAS CUOTA PROTEGIDA ══════════ -->
+      <div class="slide slide-content" data-label="Ventas CP">
         <div class="s-header">
-          <h2>Ventas del Canal · Cuota Protegida y Rueda Seguro</h2>
-          <span class="s-tag">Retail · Resultados</span>
+          <h2>Ventas del Canal · Cuota Protegida Retail</h2>
+          <span class="s-tag">Retail · Cuota Protegida</span>
         </div>
-        <div class="s-body" id="ventas-body">
+        <div class="s-body" id="ventas-cp-body">
           <!-- Renderizado dinámico -->
         </div>
       </div>
 
+      <!-- ══════════ SLIDE 3 · VENTAS RUEDA SEGURO ══════════ -->
+      <div class="slide slide-content" data-label="Ventas RS">
+        <div class="s-header">
+          <h2>Ventas del Canal · Rueda Seguro Retail</h2>
+          <span class="s-tag">Retail · Rueda Seguro</span>
+        </div>
+        <div class="s-body" id="ventas-rs-body">
+          <!-- Renderizado dinámico -->
+        </div>
       </div>
 
     </div><!-- #scaler -->

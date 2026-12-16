@@ -1,6 +1,7 @@
-// Archivo autogenerado por 15_actualizar_formacion_sep.py (refresca visitas de
-// formación con el formulario a corte 22-sep-2026; ventas.cp/ventas.rs preservados
-// de 13_actualizar_jul_ago.py — sin cierre 'Como vamos' de septiembre aún).
+// Archivo autogenerado por 27_actualizar_formacion_nov.py (refresca visitas de
+// formación a Ene-Nov 2026 con VISITAS DE FORMACION.xlsx corte 16-dic-2026;
+// ventas.cp/ventas.rs y COBERTURA_PDV preservados en Ene-Oct — no ha llegado
+// cierre 'Como vamos'/conciliación de noviembre).
 // Contiene la base de datos completa para la presentación del Canal Retail 2026.
 const RETAIL_DATA = {
   visitas: [
@@ -51,6 +52,24 @@ const RETAIL_DATA = {
     "visitas": 79,
     "asesores": 58,
     "pdvs": 34
+  },
+  {
+    "mes": "Sep",
+    "visitas": 66,
+    "asesores": 53,
+    "pdvs": 29
+  },
+  {
+    "mes": "Oct",
+    "visitas": 50,
+    "asesores": 35,
+    "pdvs": 12
+  },
+  {
+    "mes": "Nov",
+    "visitas": 75,
+    "asesores": 56,
+    "pdvs": 32
   }
 ],
   ventas: {
@@ -60,7 +79,7 @@ const RETAIL_DATA = {
     "gestores": 147,
     "pdv": 91,
     "cantadas": 1953,
-    "efectivas": 1614,
+    "efectivas": 1744,
     "corte": "CIERRE"
   },
   {
@@ -68,7 +87,7 @@ const RETAIL_DATA = {
     "gestores": 146,
     "pdv": 90,
     "cantadas": 2298,
-    "efectivas": 1798,
+    "efectivas": 2068,
     "corte": "CIERRE"
   },
   {
@@ -76,7 +95,7 @@ const RETAIL_DATA = {
     "gestores": 135,
     "pdv": 82,
     "cantadas": 3344,
-    "efectivas": 2474,
+    "efectivas": 2728,
     "corte": "corte 30"
   },
   {
@@ -84,7 +103,7 @@ const RETAIL_DATA = {
     "gestores": 118,
     "pdv": 72,
     "cantadas": 2731,
-    "efectivas": 2177,
+    "efectivas": 2586,
     "corte": "CIERRE"
   },
   {
@@ -92,7 +111,7 @@ const RETAIL_DATA = {
     "gestores": 93,
     "pdv": 57,
     "cantadas": 3116,
-    "efectivas": 2443,
+    "efectivas": 2658,
     "corte": "CIERRE"
   },
   {
@@ -100,7 +119,7 @@ const RETAIL_DATA = {
     "gestores": 96,
     "pdv": 52,
     "cantadas": 2620,
-    "efectivas": 2182,
+    "efectivas": 2293,
     "corte": "CIERRE"
   },
   {
@@ -108,16 +127,32 @@ const RETAIL_DATA = {
     "gestores": 95,
     "pdv": 48,
     "cantadas": 2592,
-    "efectivas": 2100,
+    "efectivas": 2261,
     "corte": "corte 31"
   },
   {
     "mes": "Ago",
-    "gestores": 90,
-    "pdv": 51,
-    "cantadas": 2185,
-    "efectivas": 1122,
-    "corte": "corte 16"
+    "gestores": 93,
+    "pdv": 53,
+    "cantadas": 3920,
+    "efectivas": 3207,
+    "corte": "corte 31"
+  },
+  {
+    "mes": "Sep",
+    "gestores": 89,
+    "pdv": 48,
+    "cantadas": 2775,
+    "efectivas": 2303,
+    "corte": "corte 30"
+  },
+  {
+    "mes": "Oct",
+    "gestores": 98,
+    "pdv": 42,
+    "cantadas": 2939,
+    "efectivas": 2401,
+    "corte": "corte 31"
   }
 ],
     rs: [
@@ -126,56 +161,70 @@ const RETAIL_DATA = {
     "gestores": 148,
     "pdv": 91,
     "cantadas": 63,
-    "efectivas": 34
+    "efectivas": 49
   },
   {
     "mes": "Feb",
     "gestores": 139,
     "pdv": 90,
     "cantadas": 120,
-    "efectivas": 65
+    "efectivas": 106
   },
   {
     "mes": "Mar",
     "gestores": 135,
     "pdv": 82,
     "cantadas": 169,
-    "efectivas": 122
+    "efectivas": 166
   },
   {
     "mes": "Abr",
     "gestores": 118,
     "pdv": 72,
     "cantadas": 120,
-    "efectivas": 91
+    "efectivas": 113
   },
   {
     "mes": "May",
     "gestores": 93,
     "pdv": 57,
     "cantadas": 103,
-    "efectivas": 70
+    "efectivas": 95
   },
   {
     "mes": "Jun",
     "gestores": 96,
     "pdv": 52,
     "cantadas": 100,
-    "efectivas": 85
+    "efectivas": 91
   },
   {
     "mes": "Jul",
     "gestores": 95,
     "pdv": 48,
     "cantadas": 88,
-    "efectivas": 78
+    "efectivas": 79
   },
   {
     "mes": "Ago",
-    "gestores": 90,
-    "pdv": 51,
-    "cantadas": 43,
-    "efectivas": 35
+    "gestores": 93,
+    "pdv": 53,
+    "cantadas": 139,
+    "efectivas": 116
+  },
+  {
+    "mes": "Sep",
+    "gestores": 89,
+    "pdv": 48,
+    "cantadas": 89,
+    "efectivas": 71
+  },
+  {
+    "mes": "Oct",
+    "gestores": 98,
+    "pdv": 42,
+    "cantadas": 56,
+    "efectivas": 53
   }
 ]
   },
@@ -184,43 +233,49 @@ const RETAIL_DATA = {
     "name": "Bogotá Centro",
     "lat": 4.628,
     "lon": -74.075,
-    "visits": 143
+    "visits": 213
   },
   {
     "name": "Bogotá Sur",
     "lat": 4.59,
     "lon": -74.15,
-    "visits": 114
+    "visits": 171
   },
   {
     "name": "Bogotá Occidente",
     "lat": 4.665,
     "lon": -74.125,
-    "visits": 56
+    "visits": 83
   },
   {
     "name": "Tunja",
     "lat": 5.5353,
     "lon": -73.3678,
+    "visits": 38
+  },
+  {
+    "name": "Bogotá Norte",
+    "lat": 4.73,
+    "lon": -74.055,
+    "visits": 36
+  },
+  {
+    "name": "Soacha",
+    "lat": 4.5781,
+    "lon": -74.2158,
     "visits": 36
   },
   {
     "name": "Bucaramanga",
     "lat": 7.1193,
     "lon": -73.1227,
-    "visits": 28
+    "visits": 30
   },
   {
-    "name": "Soacha",
-    "lat": 4.5781,
-    "lon": -74.2158,
-    "visits": 25
-  },
-  {
-    "name": "Bogotá Norte",
-    "lat": 4.73,
-    "lon": -74.055,
-    "visits": 24
+    "name": "Mosquera",
+    "lat": 4.7059,
+    "lon": -74.2302,
+    "visits": 20
   },
   {
     "name": "Sogamoso",
@@ -229,28 +284,22 @@ const RETAIL_DATA = {
     "visits": 16
   },
   {
-    "name": "Mosquera",
-    "lat": 4.7059,
-    "lon": -74.2302,
-    "visits": 14
-  },
-  {
     "name": "Chía",
     "lat": 4.8632,
     "lon": -74.0514,
-    "visits": 9
+    "visits": 11
   },
   {
     "name": "Facatativá",
     "lat": 4.8136,
     "lon": -74.3541,
-    "visits": 8
+    "visits": 9
   },
   {
     "name": "Zipaquirá",
     "lat": 5.0267,
     "lon": -74.0039,
-    "visits": 7
+    "visits": 8
   }
 ]
 };
@@ -283,7 +332,7 @@ const COBERTURA_PDV = [
     "gestores": 118,
     "gestion": 72,
     "visitas": 36,
-    "pct": 50.0
+    "pct": 50
   },
   {
     "mes": "May",
@@ -308,9 +357,23 @@ const COBERTURA_PDV = [
   },
   {
     "mes": "Ago",
-    "gestores": 90,
-    "gestion": 51,
+    "gestores": 93,
+    "gestion": 53,
     "visitas": 34,
-    "pct": 66.7
+    "pct": 64.2
+  },
+  {
+    "mes": "Sep",
+    "gestores": 89,
+    "gestion": 48,
+    "visitas": 29,
+    "pct": 60.4
+  },
+  {
+    "mes": "Oct",
+    "gestores": 98,
+    "gestion": 42,
+    "visitas": 12,
+    "pct": 28.6
   }
 ];

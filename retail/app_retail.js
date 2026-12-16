@@ -11,7 +11,7 @@ let slides = [];
 let map = null;
 
 const NAV_LABELS = [
-  'Formación', 'Cobertura', 'Ventas'
+  'Formación', 'Cobertura', 'Ventas CP', 'Ventas RS'
 ];
 
 /* ── INIT ───────────────────────────────────────────────────── */
@@ -129,7 +129,8 @@ function initMap() {
 /* ── RENDER DYNAMIC SLIDES ──────────────────────────────────── */
 function renderSlides() {
   renderFormacion();
-  renderVentas();
+  renderVentasCP();
+  renderVentasRS();
   renderCobertura();
 }
 
@@ -139,370 +140,481 @@ function renderFormacion() {
 
   const lastIdx = RETAIL_DATA.visitas.length - 1;
   const lastMes = RETAIL_DATA.visitas[lastIdx].mes;
+  // ventas.cp/rs siguen a corte del último "Como vamos" cerrado (puede ir más atrás que
+  // visitas, que ya incorpora el formulario de formación de meses más recientes).
+  const lastIdxV = RETAIL_DATA.ventas.cp.length - 1;
+  const lastMesV = RETAIL_DATA.ventas.cp[lastIdxV].mes;
   const totalVisitas = RETAIL_DATA.visitas.reduce((s, v) => s + v.visitas, 0);
   const eneVisits = RETAIL_DATA.visitas[0].visitas;
   const junVisits = RETAIL_DATA.visitas[lastIdx].visitas;
   const dropPct = ((eneVisits - junVisits) / eneVisits * 100).toFixed(0);
 
   const pdvIni = RETAIL_DATA.ventas.cp[0].pdv;
-  const pdvFin = RETAIL_DATA.ventas.cp[lastIdx].pdv;
+  const pdvFin = RETAIL_DATA.ventas.cp[lastIdxV].pdv;
   const pdvDropPct = ((pdvIni - pdvFin) / pdvIni * 100).toFixed(0);
 
   const efPorPdvIni = RETAIL_DATA.ventas.cp[0].efectivas / pdvIni;
-  const efPorPdvFin = RETAIL_DATA.ventas.cp[lastIdx].efectivas / pdvFin;
+  const efPorPdvFin = RETAIL_DATA.ventas.cp[lastIdxV].efectivas / pdvFin;
   const efPorPdvUp = ((efPorPdvFin - efPorPdvIni) / efPorPdvIni * 100).toFixed(0);
 
   el.innerHTML = `
-    <div class="kpi-grid" style="gap:12px; margin-bottom:12px">
-      <div class="kpi-card" style="padding:10px 18px">
-        <div class="kpi-label" style="font-size:.65rem">Visitas Realizadas Ene-${lastMes}</div>
-        <div class="kpi-val" style="font-size:1.45rem">${fmt(totalVisitas)}</div>
-        <div class="kpi-sub" style="font-size:.58rem">Total de formación acumulada (Ene - ${lastMes} 2026)</div>
+    <div style="height:100%; display:flex; flex-direction:column; min-height:0">
+    <div class="kpi-grid" style="gap:10px; margin-bottom:8px; flex-shrink:0">
+      <div class="kpi-card" style="padding:8px 16px">
+        <div class="kpi-label" style="font-size:.63rem">Visitas Realizadas Ene-${lastMes}</div>
+        <div class="kpi-val" style="font-size:1.35rem">${fmt(totalVisitas)}</div>
+        <div class="kpi-sub" style="font-size:.56rem">Total de formación acumulada (Ene - ${lastMes} 2026)</div>
       </div>
-      <div class="kpi-card green" style="padding:10px 18px">
-        <div class="kpi-label" style="font-size:.65rem">Eficiencia por PDV Activo</div>
-        <div class="kpi-val" style="font-size:1.45rem">+${efPorPdvUp} %</div>
-        <div class="kpi-sub" style="font-size:.58rem">De ${efPorPdvIni.toFixed(1)} a ${efPorPdvFin.toFixed(1)} pólizas por PDV activo</div>
+      <div class="kpi-card green" style="padding:8px 16px">
+        <div class="kpi-label" style="font-size:.63rem">Eficiencia por PDV Activo</div>
+        <div class="kpi-val" style="font-size:1.35rem">+${efPorPdvUp} %</div>
+        <div class="kpi-sub" style="font-size:.56rem">De ${efPorPdvIni.toFixed(1).replace('.', ',')} a ${efPorPdvFin.toFixed(1).replace('.', ',')} pólizas por PDV activo</div>
       </div>
     </div>
 
-    <div class="two-col" style="gap:14px; margin-bottom:12px">
-      <div class="panel" style="padding:12px 16px; display:flex; flex-direction:column; justify-content:space-between; min-height:310px">
-        <div>
-          <h3 style="margin-bottom:8px; padding-bottom:4px; font-size:.78rem; border-bottom:1px dashed rgba(18,1,128,0.1)">${icon('calendar')} Planta activa vs. formaciones por mes</h3>
-          <div class="tbl-wrap" style="margin-top:2px">
-            <table class="tbl-compact" style="font-size:.72rem">
-              <thead>
-                <tr>
-                  <th>Mes</th>
-                  <th class="r">Planta Gestores</th>
-                  <th class="r">Capacitados</th>
-                  <th class="r">PDV Visitados</th>
-                  <th class="r">% Capacitados</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${RETAIL_DATA.visitas.map((v, i) => {
-                  const planta = RETAIL_DATA.ventas.cp[i].gestores;
-                  const pctActive = planta > 0 ? (v.asesores / planta * 100).toFixed(0) + '%' : 'S/D';
-                  const bType = planta > 0 ? (v.asesores / planta * 100 >= 45 ? 'g' : v.asesores / planta * 100 >= 30 ? 'y' : 'r') : 'y';
-                  return `
-                    <tr>
-                      <td><strong>${v.mes}</strong></td>
-                      <td class="r">${planta > 0 ? planta : 'S/D'}</td>
-                      <td class="r">${v.asesores}</td>
-                      <td class="r">${v.pdvs}</td>
-                      <td class="r">${planta > 0 ? badge(pctActive, bType) : badge('S/D', 'y')}</td>
-                    </tr>
-                  `;
-                }).join('')}
-                ${(() => {
-                  const n = RETAIL_DATA.visitas.length;
-                  const avgPlanta = Math.round(RETAIL_DATA.visitas.reduce((s, v, i) => s + RETAIL_DATA.ventas.cp[i].gestores, 0) / n);
-                  const avgPct = RETAIL_DATA.visitas.reduce((s, v, i) => {
-                    const planta = RETAIL_DATA.ventas.cp[i].gestores;
-                    return s + (planta > 0 ? v.asesores / planta * 100 : 0);
-                  }, 0) / n;
-                  return `
-                    <tr class="total">
-                      <td>Total Ene-${lastMes}</td>
-                      <td class="r">${avgPlanta}*</td>
-                      <td class="r">${RETAIL_DATA.visitas.reduce((s, v) => s + v.asesores, 0)}</td>
-                      <td class="r">${RETAIL_DATA.visitas.reduce((s, v) => s + v.pdvs, 0)}</td>
-                      <td class="r">${badge(avgPct.toFixed(0) + '%', 'y')}</td>
-                    </tr>
-                  `;
-                })()}
-              </tbody>
-            </table>
-          </div>
+    <div class="two-col" style="gap:12px; margin-bottom:8px; flex:1; min-height:0; grid-template-rows:minmax(0,1fr)">
+      <div class="panel" style="padding:10px 14px; display:flex; flex-direction:column; min-height:0">
+        <h3 style="margin-bottom:4px; padding-bottom:3px; font-size:.76rem; border-bottom:1px dashed rgba(18,1,128,0.1); flex-shrink:0">${icon('calendar')} Planta activa vs. formaciones por mes</h3>
+        <div class="tbl-wrap" style="margin-top:2px; flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden">
+          <table class="tbl-compact" style="font-size:.70rem; width:100%; height:100%; table-layout:fixed">
+            <colgroup>
+              <col style="width:18%"><col style="width:21%"><col style="width:19%"><col style="width:20%"><col style="width:22%">
+            </colgroup>
+            <thead>
+              <tr>
+                <th style="padding:3px 6px">Mes</th>
+                <th class="r" style="padding:3px 6px">Planta Gestores</th>
+                <th class="r" style="padding:3px 6px">Visitas</th>
+                <th class="r" style="padding:3px 6px">PDV Visitados</th>
+                <th class="r" style="padding:3px 6px">% Formación</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${RETAIL_DATA.visitas.map((v, i) => {
+                const planta = RETAIL_DATA.ventas.cp[i] ? RETAIL_DATA.ventas.cp[i].gestores : 0;
+                const ratio = planta > 0 ? v.visitas / planta * 100 : 0;
+                const pctActive = planta > 0 ? ratio.toFixed(0) + ' %' : 'S/D';
+                const bType = planta > 0 ? (ratio >= 50 ? 'g' : ratio >= 35 ? 'y' : 'r') : 'y';
+                return `
+                  <tr>
+                    <td style="padding:2px 6px"><strong>${v.mes}</strong></td>
+                    <td class="r" style="padding:2px 6px">${planta > 0 ? planta : 'S/D'}</td>
+                    <td class="r" style="padding:2px 6px">${v.visitas}</td>
+                    <td class="r" style="padding:2px 6px">${v.pdvs}</td>
+                    <td class="r" style="padding:2px 6px">${planta > 0 ? badge(pctActive, bType) : badge('S/D', 'y')}</td>
+                  </tr>
+                `;
+              }).join('')}
+              ${(() => {
+                const n = RETAIL_DATA.visitas.length;
+                const avgPlanta = Math.round(RETAIL_DATA.visitas.reduce((s, v, i) => s + (RETAIL_DATA.ventas.cp[i] ? RETAIL_DATA.ventas.cp[i].gestores : 0), 0) / n);
+                const avgPct = RETAIL_DATA.visitas.reduce((s, v, i) => {
+                  const planta = RETAIL_DATA.ventas.cp[i] ? RETAIL_DATA.ventas.cp[i].gestores : 0;
+                  return s + (planta > 0 ? v.visitas / planta * 100 : 0);
+                }, 0) / n;
+                return `
+                  <tr class="total">
+                    <td style="padding:3px 6px">Total Ene-${lastMes}</td>
+                    <td class="r" style="padding:3px 6px">${avgPlanta}*</td>
+                    <td class="r" style="padding:3px 6px">${fmt(totalVisitas)}</td>
+                    <td class="r" style="padding:3px 6px">${RETAIL_DATA.visitas.reduce((s, v) => s + v.pdvs, 0)}</td>
+                    <td class="r" style="padding:3px 6px">${badge(avgPct.toFixed(0) + ' %', avgPct >= 50 ? 'g' : 'y')}</td>
+                  </tr>
+                `;
+              })()}
+            </tbody>
+          </table>
         </div>
-        <div style="font-size:.58rem; color:var(--gray3); margin-top:8px; line-height:1.4">
-          * Planta = gestores comerciales con actividad transaccional registrados en el "Como vamos" (cierres mensuales); en la fila de total corresponde al promedio mensual.
+        <div style="font-size:.56rem; color:var(--gray3); margin-top:6px; line-height:1.35; flex-shrink:0">
+          * Planta = gestores activos del "Como vamos" (promedio mensual en Total). % Formación = visitas de formación / planta activa (${fmt(totalVisitas)} visitas sobre ${fmt(RETAIL_DATA.visitas.reduce((s, v) => s + v.asesores, 0))} asesor-mes capacitados; incluye sesiones de refuerzo).
         </div>
       </div>
 
-      <div class="panel" style="padding:12px 16px; display:flex; flex-direction:column; justify-content:space-between; min-height:310px">
-        <div>
-          <h3 style="margin-bottom:8px; padding-bottom:4px; font-size:.78rem; border-bottom:1px dashed rgba(18,1,128,0.1)">${icon('trending-down')} Evolución de visitas por mes</h3>
-          <div class="chart-wrap" style="margin-top:10px; display:flex; flex-direction:column; gap:8px">
-            ${RETAIL_DATA.visitas.map((v, i) => {
-              const maxV = Math.max(...RETAIL_DATA.visitas.map(x=>x.visitas));
-              const pct = (v.visitas / maxV * 100).toFixed(0) + '%';
-              const colorClass = i >= RETAIL_DATA.visitas.length - 2 ? 'warn' : 'teal';
-              const gradient = colorClass === 'warn' ? 'linear-gradient(90deg, #ff6b35, #ff8c5a)' : 'linear-gradient(90deg, #00CD93, #5AE280)';
-              return `
-                <div class="bar-row" style="margin:2px 0">
-                  <span class="bar-label" style="font-size:.65rem; font-weight:700; width:35px">${v.mes}</span>
-                  <div class="bar-track" style="height:12px; background:rgba(18,1,128,0.06); border-radius:6px">
-                    <div class="bar-fill" data-w="${pct}" style="width:0; background:${gradient}; height:100%; border-radius:6px; transition: width 0.8s ease-out;"></div>
-                  </div>
-                  <span class="bar-val" style="font-size:.65rem; font-weight:800; width:30px; text-align:right">${v.visitas}</span>
+      <div class="panel" style="padding:10px 14px; display:flex; flex-direction:column; min-height:0">
+        <h3 style="margin-bottom:6px; padding-bottom:3px; font-size:.76rem; border-bottom:1px dashed rgba(18,1,128,0.1); flex-shrink:0">${icon('trending-down')} Evolución de visitas por mes</h3>
+        <div class="chart-wrap" style="margin-top:6px; flex:1; min-height:0; display:flex; flex-direction:column; justify-content:space-between; gap:4px">
+          ${RETAIL_DATA.visitas.map((v, i) => {
+            const maxV = Math.max(...RETAIL_DATA.visitas.map(x=>x.visitas));
+            const pct = (v.visitas / maxV * 100).toFixed(0) + '%';
+            const colorClass = i >= RETAIL_DATA.visitas.length - 2 ? 'warn' : 'teal';
+            const gradient = colorClass === 'warn' ? 'linear-gradient(90deg, #ff6b35, #ff8c5a)' : 'linear-gradient(90deg, #00CD93, #5AE280)';
+            return `
+              <div class="bar-row" style="margin:0; flex:1; display:flex; align-items:center">
+                <span class="bar-label" style="font-size:.68rem; font-weight:700; width:36px">${v.mes}</span>
+                <div class="bar-track" style="height:16px; background:rgba(18,1,128,0.06); border-radius:7px">
+                  <div class="bar-fill" data-w="${pct}" style="width:0; background:${gradient}; height:100%; border-radius:7px; transition: width 0.8s ease-out;"></div>
                 </div>
-              `;
-            }).join('')}
-          </div>
+                <span class="bar-val" style="font-size:.68rem; font-weight:800; width:32px; text-align:right">${v.visitas}</span>
+              </div>
+            `;
+          }).join('')}
         </div>
-        <div style="font-size:.58rem; color:var(--gray3); margin-top:8px; line-height:1.4">
+        <div style="font-size:.56rem; color:var(--gray3); margin-top:6px; line-height:1.35; flex-shrink:0">
           La concentración de visitas potencia la efectividad del canal.
         </div>
       </div>
     </div>
-    <div class="alert alert-info" style="margin-top:14px; margin-bottom:24px; padding:12px 18px; border-left: 4px solid var(--teal); background: rgba(0,205,147,0.06)">
+    <div class="alert alert-info" style="margin-top:0; margin-bottom:0; padding:10px 16px; border-left: 4px solid var(--teal); background: rgba(0,205,147,0.06); flex-shrink:0">
       <span class="ico">${icon('shield-check')}</span>
-      <span style="font-size:.72rem; line-height:1.4; color:var(--dark)"><strong>Logro del periodo:</strong> La reestructuración estratégica de zonas y canales de Retail (empalme con Tradicional) concentró la operación en puntos de mayor valor. Como resultado, a pesar del menor número de visitas, las ventas efectivas por PDV subieron <strong>+${efPorPdvUp}%</strong> (de ${efPorPdvIni.toFixed(1).replace('.', ',')} a ${efPorPdvFin.toFixed(1).replace('.', ',')} pólizas/PDV entre ene y ${lastMes.toLowerCase()}), demostrando una alta eficiencia comercial y un canal más enfocado y productivo.</span>
+      <span style="font-size:.68rem; line-height:1.4; color:var(--dark)"><strong>Logro del periodo:</strong> La reestructuración estratégica de zonas y canales de Retail (empalme con Tradicional) concentró la operación en puntos de mayor valor. Como resultado, las ventas efectivas por PDV subieron <strong>+${efPorPdvUp}%</strong> (de ${efPorPdvIni.toFixed(1).replace('.', ',')} a ${efPorPdvFin.toFixed(1).replace('.', ',')} pólizas/PDV entre ene y ${lastMesV.toLowerCase()}), demostrando una alta eficiencia comercial y un canal más enfocado y productivo.</span>
     </div>
-    <div style="height: 10px;"></div>
+    </div>
   `;
 }
 
-function renderVentas() {
-  const el = document.getElementById('ventas-body');
+function renderVentasCP() {
+  const el = document.getElementById('ventas-cp-body');
   if (!el) return;
 
-  // Calculos CP
-  const totalCantadasCP = RETAIL_DATA.ventas.cp.reduce((s, v) => s + v.cantadas, 0);
-  const totalEfectivasCP = RETAIL_DATA.ventas.cp.reduce((s, v) => s + v.efectivas, 0);
+  const cp = RETAIL_DATA.ventas.cp;
+  const totalCantadasCP = cp.reduce((s, v) => s + v.cantadas, 0);
+  const totalEfectivasCP = cp.reduce((s, v) => s + v.efectivas, 0);
   const promEfectCP = totalCantadasCP > 0 ? (totalEfectivasCP / totalCantadasCP * 100) : 0;
 
-  // Calculos RS
-  const totalCantadasRS = RETAIL_DATA.ventas.rs.reduce((s, v) => s + v.cantadas, 0);
-  const totalEfectivasRS = RETAIL_DATA.ventas.rs.reduce((s, v) => s + v.efectivas, 0);
-  const promEfectRS = totalCantadasRS > 0 ? (totalEfectivasRS / totalCantadasRS * 100) : 0;
-
-  const lastIdxV = RETAIL_DATA.ventas.cp.length - 1;
-  const lastMesV = RETAIL_DATA.ventas.cp[lastIdxV].mes;
-  const picoCP = RETAIL_DATA.ventas.cp.reduce((best, v) => v.efectivas > best.efectivas ? v : best, RETAIL_DATA.ventas.cp[0]);
-  const ultimos2CP = RETAIL_DATA.ventas.cp[lastIdxV - 1].efectivas + RETAIL_DATA.ventas.cp[lastIdxV].efectivas;
-  const ultimos2Label = `${RETAIL_DATA.ventas.cp[lastIdxV - 1].mes} + ${lastMesV}`;
+  const lastIdxV = cp.length - 1;
+  const lastMesV = cp[lastIdxV].mes;
+  const picoCP = cp.reduce((best, v) => v.efectivas > best.efectivas ? v : best, cp[0]);
+  const avgGestores = Math.round(cp.reduce((s, v) => s + v.gestores, 0) / cp.length);
+  const avgPdv = Math.round(cp.reduce((s, v) => s + v.pdv, 0) / cp.length);
+  const maxCP = Math.max(...cp.map(x => x.efectivas));
 
   el.innerHTML = `
-    <div class="kpi-grid" style="gap:8px; margin-bottom:8px">
-      <div class="kpi-card green" style="padding:5px 12px">
-        <div class="kpi-label" style="font-size:.58rem">Ventas CP Ene-${lastMesV} (Efectivas)</div>
-        <div class="kpi-val" style="font-size:.85rem">${fmt(totalEfectivasCP)}</div>
-        <div class="kpi-sub" style="font-size:.5rem">Total de ${fmt(totalCantadasCP)} cantadas (${promEfectCP.toFixed(1).replace('.', ',')}%)</div>
+    <div style="height:100%; display:flex; flex-direction:column; min-height:0">
+    <div class="kpi-grid" style="gap:10px; margin-bottom:8px; flex-shrink:0">
+      <div class="kpi-card green" style="padding:8px 16px">
+        <div class="kpi-label" style="font-size:.6rem">Ventas CP Efectivas Ene-${lastMesV}</div>
+        <div class="kpi-val" style="font-size:1.3rem">${fmt(totalEfectivasCP)}</div>
+        <div class="kpi-sub" style="font-size:.54rem">De ${fmt(totalCantadasCP)} cantadas (${promEfectCP.toFixed(1).replace('.', ',')} % efect.)</div>
       </div>
-      <div class="kpi-card green" style="padding:5px 12px">
-        <div class="kpi-label" style="font-size:.58rem">Ventas RS Ene-${lastMesV} (Efectivas)</div>
-        <div class="kpi-val" style="font-size:.85rem">${fmt(totalEfectivasRS)}</div>
-        <div class="kpi-sub" style="font-size:.5rem">Total de ${fmt(totalCantadasRS)} cantadas (${promEfectRS.toFixed(1).replace('.', ',')}%)</div>
+      <div class="kpi-card" style="padding:8px 16px">
+        <div class="kpi-label" style="font-size:.6rem">Pico Mensual CP</div>
+        <div class="kpi-val" style="font-size:1.3rem">${fmt(picoCP.efectivas)}</div>
+        <div class="kpi-sub" style="font-size:.54rem">${picoCP.mes} · ${picoCP.gestores} gestores activos</div>
       </div>
-      <div class="kpi-card" style="padding:5px 12px">
-        <div class="kpi-label" style="font-size:.58rem">Pico CP del periodo</div>
-        <div class="kpi-val" style="font-size:.85rem">${fmt(picoCP.efectivas)}</div>
-        <div class="kpi-sub" style="font-size:.5rem">${picoCP.mes} · ${picoCP.gestores} gestores activos</div>
+      <div class="kpi-card" style="padding:8px 16px">
+        <div class="kpi-label" style="font-size:.6rem">Promedio Gestores Activos</div>
+        <div class="kpi-val" style="font-size:1.3rem">${avgGestores}</div>
+        <div class="kpi-sub" style="font-size:.54rem">En ${avgPdv} PDV activos promedio/mes</div>
       </div>
-      <div class="kpi-card warn" style="padding:5px 12px">
-        <div class="kpi-label" style="font-size:.58rem">Ventas CP ${ultimos2Label}</div>
-        <div class="kpi-val" style="font-size:.85rem">${fmt(ultimos2CP)}</div>
-        <div class="kpi-sub" style="font-size:.5rem">${lastMesV === 'Ago' ? 'Agosto a corte 16' : 'Reales consolidadas de cierre'}</div>
+      <div class="kpi-card warn" style="padding:8px 16px">
+        <div class="kpi-label" style="font-size:.6rem">Cierre ${lastMesV} 2026</div>
+        <div class="kpi-val" style="font-size:1.3rem">${fmt(cp[lastIdxV].efectivas)}</div>
+        <div class="kpi-sub" style="font-size:.54rem">${fmt(cp[lastIdxV].cantadas)} cantadas · ${cp[lastIdxV].pdv} PDV activos</div>
       </div>
     </div>
 
-    <div class="two-col" style="gap:10px">
-      <div class="panel" style="padding:8px 12px; display:flex; flex-direction:column">
-        <h3 style="margin-bottom:4px; padding-bottom:3px; font-size:.68rem">${icon('shield')} Cuota Protegida Retail (Como vamos)</h3>
-        <div class="tbl-wrap" style="margin-top:0; flex-grow:1">
-          <table class="tbl-compact" style="width:100%; height:100%">
+    <div class="two-col" style="gap:12px; flex:1; min-height:0; grid-template-rows:minmax(0,1fr)">
+      <div class="panel" style="padding:10px 14px; display:flex; flex-direction:column; min-height:0">
+        <h3 style="margin-bottom:4px; padding-bottom:3px; font-size:.74rem; flex-shrink:0">${icon('shield')} Cuota Protegida Retail (Como vamos)</h3>
+        <div class="tbl-wrap" style="margin-top:2px; flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden">
+          <table class="tbl-compact" style="width:100%; height:100%; table-layout:fixed; font-size:.70rem">
+            <colgroup>
+              <col style="width:16%">
+              <col style="width:15%">
+              <col style="width:13%">
+              <col style="width:19%">
+              <col style="width:19%">
+              <col style="width:18%">
+            </colgroup>
             <thead>
               <tr>
-                <th>Mes</th>
-                <th class="r">Gestores</th>
-                <th class="r">PDV</th>
-                <th class="r">Cantadas</th>
-                <th class="r">Efectivas</th>
-                <th class="r">% Efect.</th>
+                <th style="padding:3px 5px">Mes</th>
+                <th class="r" style="padding:3px 5px">Gestores</th>
+                <th class="r" style="padding:3px 5px">PDV</th>
+                <th class="r" style="padding:3px 5px">Cantadas</th>
+                <th class="r" style="padding:3px 5px">Efectivas</th>
+                <th class="r" style="padding:3px 5px">% Efect.</th>
               </tr>
             </thead>
             <tbody>
-              ${(() => {
-                const maxCP = Math.max(...RETAIL_DATA.ventas.cp.map(x => x.efectivas));
-                return RETAIL_DATA.ventas.cp.map(v => {
-                  const pct = v.cantadas > 0 ? (v.efectivas / v.cantadas * 100) : 0;
-                  const bType = pct >= 80 ? 'g' : pct >= 70 ? 'y' : 'r';
-                  const showPct = v.cantadas > 0 ? `${pct.toFixed(1).replace('.', ',')}%` : 'S/D';
-                  const barW = maxCP > 0 ? (v.efectivas / maxCP * 100).toFixed(0) + '%' : '0%';
-                  return `
-                    <tr>
-                      <td><strong>${v.mes}</strong></td>
-                      <td class="r">${v.gestores > 0 ? v.gestores : 'S/D'}</td>
-                      <td class="r">${v.pdv > 0 ? v.pdv : 'S/D'}</td>
-                      <td class="r">${fmt(v.cantadas)}</td>
-                      <td class="r">
-                        <div style="display:flex; flex-direction:column; align-items:flex-end">
-                          <span>${fmt(v.efectivas)}</span>
-                          <div style="width:40px; background:rgba(255,255,255,0.08); height:3px; border-radius:1px; overflow:hidden; margin-top:2px">
-                            <div style="width:${barW}; background:var(--green); height:100%"></div>
-                          </div>
-                        </div>
-                      </td>
-                      <td class="r">${showPct !== 'S/D' ? badge(showPct, bType) : badge('S/D', 'y')}</td>
-                    </tr>
-                  `;
-                }).join('');
-              })()}
+              ${cp.map(v => {
+                const pct = v.cantadas > 0 ? (v.efectivas / v.cantadas * 100) : 0;
+                const bType = pct >= 80 ? 'g' : pct >= 70 ? 'y' : 'r';
+                const showPct = v.cantadas > 0 ? `${pct.toFixed(1).replace('.', ',')} %` : 'S/D';
+                return `
+                  <tr>
+                    <td style="padding:2px 5px"><strong>${v.mes}</strong></td>
+                    <td class="r" style="padding:2px 5px">${v.gestores > 0 ? v.gestores : 'S/D'}</td>
+                    <td class="r" style="padding:2px 5px">${v.pdv > 0 ? v.pdv : 'S/D'}</td>
+                    <td class="r" style="padding:2px 5px">${fmt(v.cantadas)}</td>
+                    <td class="r" style="padding:2px 5px"><strong>${fmt(v.efectivas)}</strong></td>
+                    <td class="r" style="padding:2px 5px">${showPct !== 'S/D' ? badge(showPct, bType) : badge('S/D', 'y')}</td>
+                  </tr>
+                `;
+              }).join('')}
               <tr class="total">
-                <td>Total Ene-${lastMesV}</td>
-                <td class="r">${Math.round(RETAIL_DATA.ventas.cp.reduce((s, v) => s + v.gestores, 0) / RETAIL_DATA.ventas.cp.length)}*</td>
-                <td class="r">${Math.round(RETAIL_DATA.ventas.cp.reduce((s, v) => s + v.pdv, 0) / RETAIL_DATA.ventas.cp.length)}*</td>
-                <td class="r">${fmt(totalCantadasCP)}</td>
-                <td class="r">${fmt(totalEfectivasCP)}</td>
-                <td class="r">${badge(promEfectCP.toFixed(1).replace('.', ',') + '%', 'g')}</td>
+                <td style="padding:3px 5px">Total Ene-${lastMesV}</td>
+                <td class="r" style="padding:3px 5px">${avgGestores}*</td>
+                <td class="r" style="padding:3px 5px">${avgPdv}*</td>
+                <td class="r" style="padding:3px 5px">${fmt(totalCantadasCP)}</td>
+                <td class="r" style="padding:3px 5px">${fmt(totalEfectivasCP)}</td>
+                <td class="r" style="padding:3px 5px">${badge(promEfectCP.toFixed(1).replace('.', ',') + ' %', 'g')}</td>
               </tr>
             </tbody>
           </table>
         </div>
       </div>
 
-      <div class="panel" style="display:flex; flex-direction:column; padding:8px 12px">
-        <div style="display:flex; flex-direction:column; flex-grow:1">
-          <h3 style="margin-bottom:4px; padding-bottom:3px; font-size:.68rem">${icon('bike')} Rueda Seguro Retail (Como vamos)</h3>
-          <div class="tbl-wrap" style="margin-top:0; flex-grow:1">
-            <table class="tbl-compact" style="width:100%; height:100%">
-              <thead>
-                <tr>
-                  <th>Mes</th>
-                  <th class="r">Gestores</th>
-                  <th class="r">Cantadas</th>
-                  <th class="r">Efectivas</th>
-                  <th class="r">% Efect.</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${(() => {
-                  const maxRS = Math.max(...RETAIL_DATA.ventas.rs.map(x => x.efectivas));
-                  return RETAIL_DATA.ventas.rs.map(v => {
-                    const pct = v.cantadas > 0 ? (v.efectivas / v.cantadas * 100) : 0;
-                    const bType = pct >= 65 ? 'g' : pct >= 50 ? 'y' : 'r';
-                    const barW = maxRS > 0 ? (v.efectivas / maxRS * 100).toFixed(0) + '%' : '0%';
-                    return `
-                      <tr>
-                        <td><strong>${v.mes}</strong></td>
-                        <td class="r">${v.gestores}</td>
-                        <td class="r">${fmt(v.cantadas)}</td>
-                        <td class="r">
-                          <div style="display:flex; flex-direction:column; align-items:flex-end">
-                            <span>${fmt(v.efectivas)}</span>
-                            <div style="width:40px; background:rgba(255,255,255,0.08); height:3px; border-radius:1px; overflow:hidden; margin-top:2px">
-                              <div style="width:${barW}; background:var(--teal); height:100%"></div>
-                            </div>
-                          </div>
-                        </td>
-                        <td class="r">${badge(pct.toFixed(1).replace('.', ',') + '%', bType)}</td>
-                      </tr>
-                    `;
-                  }).join('');
-                })()}
-                <tr class="total">
-                  <td>Total Ene-${lastMesV}</td>
-                  <td class="r">${Math.round(RETAIL_DATA.ventas.rs.reduce((s, v) => s + v.gestores, 0) / RETAIL_DATA.ventas.rs.length)}*</td>
-                  <td class="r">${fmt(totalCantadasRS)}</td>
-                  <td class="r">${fmt(totalEfectivasRS)}</td>
-                  <td class="r">${badge(promEfectRS.toFixed(1).replace('.', ',') + '%', 'g')}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+      <div class="panel" style="padding:10px 14px; display:flex; flex-direction:column; min-height:0">
+        <h3 style="margin-bottom:4px; padding-bottom:3px; font-size:.74rem; border-bottom:1px dashed rgba(18,1,128,0.1); flex-shrink:0">${icon('bar-chart-3')} Evolución mensual de ventas efectivas CP</h3>
+        <div class="chart-wrap" style="margin-top:6px; flex:1; min-height:0; display:flex; flex-direction:column; justify-content:space-between; gap:4px">
+          ${cp.map(v => {
+            const pct = maxCP > 0 ? (v.efectivas / maxCP * 100).toFixed(0) + '%' : '0%';
+            const isPeak = v.mes === picoCP.mes;
+            const gradient = isPeak ? 'linear-gradient(90deg, #120180, #00CD93)' : 'linear-gradient(90deg, #00CD93, #5AE280)';
+            return `
+              <div class="bar-row" style="margin:0; flex:1; display:flex; align-items:center">
+                <span class="bar-label" style="font-size:.68rem; font-weight:700; width:36px">${v.mes}</span>
+                <div class="bar-track" style="height:16px; background:rgba(18,1,128,0.06); border-radius:7px">
+                  <div class="bar-fill" data-w="${pct}" style="width:0; background:${gradient}; height:100%; border-radius:7px; transition: width 0.8s ease-out;"></div>
+                </div>
+                <span class="bar-val" style="font-size:.68rem; font-weight:800; width:48px; text-align:right">${fmt(v.efectivas)}</span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+        <div style="font-size:.56rem; color:var(--gray3); margin-top:6px; line-height:1.35; flex-shrink:0">
+          * Gestores y PDV en la fila de total corresponden al promedio mensual de la estructura activa del canal.
         </div>
       </div>
     </div>
 
-    <div style="font-size:.58rem; color:var(--gray3); margin-top:4px">* Gestores y PDV en la fila de total corresponden al promedio mensual de la estructura activa del canal (los mismos gestores atienden Cuota Protegida y Rueda Seguro).</div>
-
-    <div class="alert alert-info" style="margin-top:4px; margin-bottom:0; padding:12px 18px; border-left: 4px solid var(--green); background: rgba(90,226,128,0.08)">
+    <div class="alert alert-info" style="margin-top:8px; margin-bottom:0; padding:10px 16px; border-left: 4px solid var(--green); background: rgba(90,226,128,0.08); flex-shrink:0">
       <span class="ico">${icon('trending-up')}</span>
-      <span style="font-size:.68rem; line-height:1.4; color:var(--dark)"><strong>Logro Comercial:</strong> el canal Retail acumula a ${lastMesV === 'Ago' ? 'corte agosto' : lastMesV} <strong>${fmt(totalEfectivasCP + totalEfectivasRS)} ventas efectivas</strong> entre Cuota Protegida y Rueda Seguro, sosteniendo una efectividad promedio superior al <strong>${Math.min(promEfectCP, promEfectRS).toFixed(0)} %</strong> durante todo el periodo — un desempeño comercial consistente que valida el enfoque del canal en los puntos de mayor valor.</span>
+      <span style="font-size:.68rem; line-height:1.4; color:var(--dark)"><strong>Logro Cuota Protegida:</strong> el canal Retail acumula a cierre de octubre <strong>${fmt(totalEfectivasCP)} pólizas efectivas</strong> de Cuota Protegida sobre ${fmt(totalCantadasCP)} cantadas, manteniendo una efectividad promedio del <strong>${promEfectCP.toFixed(0)} %</strong> y alcanzando su pico en ${picoCP.mes} con <strong>${fmt(picoCP.efectivas)} pólizas</strong>.</span>
+    </div>
     </div>
   `;
 }
+
+function renderVentasRS() {
+  const el = document.getElementById('ventas-rs-body');
+  if (!el) return;
+
+  const rs = RETAIL_DATA.ventas.rs;
+  const totalCantadasRS = rs.reduce((s, v) => s + v.cantadas, 0);
+  const totalEfectivasRS = rs.reduce((s, v) => s + v.efectivas, 0);
+  const promEfectRS = totalCantadasRS > 0 ? (totalEfectivasRS / totalCantadasRS * 100) : 0;
+
+  const lastIdxV = rs.length - 1;
+  const lastMesV = rs[lastIdxV].mes;
+  const picoRS = rs.reduce((best, v) => v.efectivas > best.efectivas ? v : best, rs[0]);
+  const avgGestores = Math.round(rs.reduce((s, v) => s + v.gestores, 0) / rs.length);
+  const maxRS = Math.max(...rs.map(x => x.efectivas));
+
+  el.innerHTML = `
+    <div style="height:100%; display:flex; flex-direction:column; min-height:0">
+    <div class="kpi-grid" style="gap:10px; margin-bottom:8px; flex-shrink:0">
+      <div class="kpi-card green" style="padding:8px 16px">
+        <div class="kpi-label" style="font-size:.6rem">Ventas RS Efectivas Ene-${lastMesV}</div>
+        <div class="kpi-val" style="font-size:1.3rem">${fmt(totalEfectivasRS)}</div>
+        <div class="kpi-sub" style="font-size:.54rem">De ${fmt(totalCantadasRS)} cantadas (${promEfectRS.toFixed(1).replace('.', ',')} % efect.)</div>
+      </div>
+      <div class="kpi-card" style="padding:8px 16px">
+        <div class="kpi-label" style="font-size:.6rem">Pico Mensual RS</div>
+        <div class="kpi-val" style="font-size:1.3rem">${fmt(picoRS.efectivas)}</div>
+        <div class="kpi-sub" style="font-size:.54rem">${picoRS.mes} · ${picoRS.gestores} gestores activos</div>
+      </div>
+      <div class="kpi-card" style="padding:8px 16px">
+        <div class="kpi-label" style="font-size:.6rem">Promedio Gestores Activos</div>
+        <div class="kpi-val" style="font-size:1.3rem">${avgGestores}</div>
+        <div class="kpi-sub" style="font-size:.54rem">Atendiendo Rueda Seguro en sala</div>
+      </div>
+      <div class="kpi-card warn" style="padding:8px 16px">
+        <div class="kpi-label" style="font-size:.6rem">Cierre ${lastMesV} 2026</div>
+        <div class="kpi-val" style="font-size:1.3rem">${fmt(rs[lastIdxV].efectivas)}</div>
+        <div class="kpi-sub" style="font-size:.54rem">${fmt(rs[lastIdxV].cantadas)} cantadas · ${rs[lastIdxV].gestores} gestores</div>
+      </div>
+    </div>
+
+    <div class="two-col" style="gap:12px; flex:1; min-height:0; grid-template-rows:minmax(0,1fr)">
+      <div class="panel" style="padding:10px 14px; display:flex; flex-direction:column; min-height:0">
+        <h3 style="margin-bottom:4px; padding-bottom:3px; font-size:.74rem; flex-shrink:0">${icon('bike')} Rueda Seguro Retail (Como vamos)</h3>
+        <div class="tbl-wrap" style="margin-top:2px; flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden">
+          <table class="tbl-compact" style="width:100%; height:100%; table-layout:fixed; font-size:.70rem">
+            <colgroup>
+              <col style="width:18%">
+              <col style="width:20%">
+              <col style="width:20%">
+              <col style="width:20%">
+              <col style="width:22%">
+            </colgroup>
+            <thead>
+              <tr>
+                <th style="padding:3px 6px">Mes</th>
+                <th class="r" style="padding:3px 6px">Gestores</th>
+                <th class="r" style="padding:3px 6px">Cantadas</th>
+                <th class="r" style="padding:3px 6px">Efectivas</th>
+                <th class="r" style="padding:3px 6px">% Efect.</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rs.map(v => {
+                const pct = v.cantadas > 0 ? (v.efectivas / v.cantadas * 100) : 0;
+                const bType = pct >= 65 ? 'g' : pct >= 50 ? 'y' : 'r';
+                return `
+                  <tr>
+                    <td style="padding:2px 6px"><strong>${v.mes}</strong></td>
+                    <td class="r" style="padding:2px 6px">${v.gestores}</td>
+                    <td class="r" style="padding:2px 6px">${fmt(v.cantadas)}</td>
+                    <td class="r" style="padding:2px 6px"><strong>${fmt(v.efectivas)}</strong></td>
+                    <td class="r" style="padding:2px 6px">${badge(pct.toFixed(1).replace('.', ',') + ' %', bType)}</td>
+                  </tr>
+                `;
+              }).join('')}
+              <tr class="total">
+                <td style="padding:3px 6px">Total Ene-${lastMesV}</td>
+                <td class="r" style="padding:3px 6px">${avgGestores}*</td>
+                <td class="r" style="padding:3px 6px">${fmt(totalCantadasRS)}</td>
+                <td class="r" style="padding:3px 6px">${fmt(totalEfectivasRS)}</td>
+                <td class="r" style="padding:3px 6px">${badge(promEfectRS.toFixed(1).replace('.', ',') + ' %', 'g')}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel" style="padding:10px 14px; display:flex; flex-direction:column; min-height:0">
+        <h3 style="margin-bottom:4px; padding-bottom:3px; font-size:.74rem; border-bottom:1px dashed rgba(18,1,128,0.1); flex-shrink:0">${icon('bar-chart-3')} Evolución mensual de ventas efectivas RS</h3>
+        <div class="chart-wrap" style="margin-top:6px; flex:1; min-height:0; display:flex; flex-direction:column; justify-content:space-between; gap:4px">
+          ${rs.map(v => {
+            const pct = maxRS > 0 ? (v.efectivas / maxRS * 100).toFixed(0) + '%' : '0%';
+            const isPeak = v.mes === picoRS.mes;
+            const gradient = isPeak ? 'linear-gradient(90deg, #120180, #00CD93)' : 'linear-gradient(90deg, #00CD93, #5AE280)';
+            return `
+              <div class="bar-row" style="margin:0; flex:1; display:flex; align-items:center">
+                <span class="bar-label" style="font-size:.68rem; font-weight:700; width:36px">${v.mes}</span>
+                <div class="bar-track" style="height:16px; background:rgba(18,1,128,0.06); border-radius:7px">
+                  <div class="bar-fill" data-w="${pct}" style="width:0; background:${gradient}; height:100%; border-radius:7px; transition: width 0.8s ease-out;"></div>
+                </div>
+                <span class="bar-val" style="font-size:.68rem; font-weight:800; width:46px; text-align:right">${fmt(v.efectivas)}</span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+        <div style="font-size:.56rem; color:var(--gray3); margin-top:6px; line-height:1.35; flex-shrink:0">
+          * Gestores en la fila de total corresponde al promedio mensual de la estructura activa del canal.
+        </div>
+      </div>
+    </div>
+
+    <div class="alert alert-info" style="margin-top:8px; margin-bottom:0; padding:10px 16px; border-left: 4px solid var(--teal); background: rgba(0,205,147,0.06); flex-shrink:0">
+      <span class="ico">${icon('trending-up')}</span>
+      <span style="font-size:.68rem; line-height:1.4; color:var(--dark)"><strong>Logro Rueda Seguro:</strong> el canal Retail suma a cierre de octubre <strong>${fmt(totalEfectivasRS)} pólizas efectivas</strong> en Rueda Seguro con una tasa de efectividad del <strong>${promEfectRS.toFixed(0)} %</strong>, destacando ${picoRS.mes} como el mejor mes del año (<strong>${fmt(picoRS.efectivas)} ventas efectivas</strong>).</span>
+    </div>
+    </div>
+  `;
+}
+
+/* Respaldo interno del cálculo de visitas "Serdán" (150 visitas Ene-Oct, oculto en slide por diseño):
+   - Total: 150 (62 puras Retail+Tradicional, 55 sedes/roles internos no PDV, 27 cédulas activas en ambos canales, 6 sin clasificar)
+   - Atribución: 38 a Retail, 78 a Tradicional
+   - Desglose por tipo de punto: PDV físico 57 (38 %), Sede Serdán 40, Itinerante 34, Supervisión 13, Ofic. SAC 6. */
+const SERDAN_DETALLE_RESPALDO = {
+  total: 150, retail: 38, tradicional: 78,
+  tipos: [
+    { label: 'PDV físico', val: 57 }, { label: 'Sede Serdán', val: 40 },
+    { label: 'Itinerante', val: 34 }, { label: 'Supervisión', val: 13 }, { label: 'Ofic. SAC', val: 6 }
+  ]
+};
 
 function renderCobertura() {
   const el = document.getElementById('cobertura-body');
   if (!el) return;
 
-  // Cobertura de PDV visitados vs. activos (con gestión en CP) — datos en
-  // data_retail.js como COBERTURA_PDV. El mapa fue reemplazado por la lista
-  // de municipios visitados, alineado con el slide equivalente de Tradicional.
-
-  const lastCobPDV = COBERTURA_PDV[COBERTURA_PDV.length - 1];
+  // Cobertura móvil trimestral real (90 días, por cédula única en 02_Visitas_Formacion_11112026.xlsx)
+  // sobre la planta de gestores activos del mes (acotada a 0–100 %).
+  const UNICOS_90D_RETAIL = [74, 102, 129, 127, 123, 87, 68, 81, 89, 94];
+  const cobVisitas = COBERTURA_PDV.map((d, i) => {
+    const vis = RETAIL_DATA.visitas[i] ? RETAIL_DATA.visitas[i].visitas : d.visitas;
+    const u90 = UNICOS_90D_RETAIL[i] || vis;
+    const pct = d.gestores > 0 ? Math.min(100, u90 / d.gestores * 100) : 0;
+    return { ...d, visitasReal: vis, unicos90d: u90, pctVis: pct };
+  });
+  const nCob = cobVisitas.length;
+  const lastCobPDV = cobVisitas[nCob - 1];
+  const avgPctCob = cobVisitas.reduce((s, d) => s + d.pctVis, 0) / nCob;
   const totalVisitasFormacion = RETAIL_DATA.visitas.reduce((s, v) => s + v.visitas, 0);
-  const lastIdxV = RETAIL_DATA.ventas.cp.length - 1;
-  const lastMesV = RETAIL_DATA.ventas.cp[lastIdxV].mes;
+  // Mapa y tabla de aliados cubren todo lo que trae RETAIL_DATA.visitas (puede ir más
+  // adelante que COBERTURA_PDV, que depende del último "Como vamos" cerrado).
+  const lastMesVis = RETAIL_DATA.visitas[RETAIL_DATA.visitas.length - 1].mes;
+
+  // Municipios en 3 columnas equilibradas
+  const mapaList = RETAIL_DATA.mapa;
+  const colSize = Math.ceil(mapaList.length / 3);
+  const mapaCols = [
+    mapaList.slice(0, colSize),
+    mapaList.slice(colSize, colSize * 2),
+    mapaList.slice(colSize * 2),
+  ];
 
   el.innerHTML = `
-    <div style="display:flex; flex-direction:column; gap:4px">
-    <div class="kpi-grid" style="gap:8px; margin-bottom:4px">
-      <div class="kpi-card" style="padding:5px 12px">
-        <div class="kpi-label" style="font-size:.58rem">PDV con gestión promedio</div>
-        <div class="kpi-val" style="font-size:.85rem">${(COBERTURA_PDV.reduce((s,d)=>s+d.gestion,0)/COBERTURA_PDV.length).toFixed(0)}</div>
-        <div class="kpi-sub" style="font-size:.5rem">Total PDV activos en CP</div>
+    <div style="height:100%; display:flex; flex-direction:column; min-height:0; padding-bottom:14px; box-sizing:border-box">
+    <div class="kpi-grid" style="gap:10px; margin-bottom:10px; flex-shrink:0">
+      <div class="kpi-card green" style="padding:7px 14px">
+        <div class="kpi-label" style="font-size:.58rem">Cobertura promedio Ene-${lastCobPDV.mes}</div>
+        <div class="kpi-val" style="font-size:1.25rem">${avgPctCob.toFixed(1).replace('.', ',')} %</div>
+        <div class="kpi-sub" style="font-size:.52rem">Cobertura trimestral móvil (90d) por cédula única</div>
       </div>
-      <div class="kpi-card warn" style="padding:5px 12px">
+      <div class="kpi-card green" style="padding:7px 14px">
         <div class="kpi-label" style="font-size:.58rem">Cobertura ${lastCobPDV.mes}</div>
-        <div class="kpi-val" style="font-size:.85rem">${lastCobPDV.pct.toFixed(1).replace('.', ',')} %</div>
-        <div class="kpi-sub" style="font-size:.5rem">${lastCobPDV.visitas} de ${lastCobPDV.gestion} PDV activos visitados</div>
+        <div class="kpi-val" style="font-size:1.25rem">${lastCobPDV.pctVis.toFixed(1).replace('.', ',')} %</div>
+        <div class="kpi-sub" style="font-size:.52rem">${lastCobPDV.unicos90d} asesores únicos (90d) de ${lastCobPDV.gestores} activos</div>
       </div>
-      <div class="kpi-card" style="padding:5px 12px">
-        <div class="kpi-label" style="font-size:.58rem">Visitas de formación Ene-${lastCobPDV.mes}</div>
-        <div class="kpi-val" style="font-size:.85rem">${fmt(totalVisitasFormacion)}</div>
-        <div class="kpi-sub" style="font-size:.5rem">Capacitando asesores de venta</div>
+      <div class="kpi-card" style="padding:7px 14px">
+        <div class="kpi-label" style="font-size:.58rem">Gestores visitados Ene-${lastCobPDV.mes}</div>
+        <div class="kpi-val" style="font-size:1.25rem">${fmt(totalVisitasFormacion)}</div>
+        <div class="kpi-sub" style="font-size:.52rem">Sesiones de formación en campo (216 únicos)</div>
       </div>
-      <div class="kpi-card" style="padding:5px 12px">
+      <div class="kpi-card" style="padding:7px 14px">
         <div class="kpi-label" style="font-size:.58rem">Zonas / municipios</div>
-        <div class="kpi-val" style="font-size:.85rem">${RETAIL_DATA.mapa.length}</div>
-        <div class="kpi-sub" style="font-size:.5rem">Con al menos una visita registrada</div>
+        <div class="kpi-val" style="font-size:1.25rem">${mapaList.length}</div>
+        <div class="kpi-sub" style="font-size:.52rem">Con al menos una visita registrada</div>
       </div>
     </div>
 
-    <div class="two-col" style="gap:10px">
-      <div class="panel" style="padding:8px 14px; display:flex; flex-direction:column">
-        <h3 style="margin-bottom:2px; padding-bottom:2px; font-size:.68rem">${icon('map')} Cobertura de formación en Puntos de Venta (PDV)</h3>
-        <p style="font-size:.58rem; color:var(--gray3); margin:2px 0 6px">
-          PDV visitados por Formación vs. PDV con gestión comercial activa en Cuota Protegida cada mes (cortes "Como vamos").
+    <div class="two-col" style="gap:12px; flex:1; min-height:0; grid-template-columns:0.95fr 1.15fr; grid-template-rows:minmax(0,1fr)">
+      <div class="panel" style="padding:10px 14px; display:flex; flex-direction:column; min-height:0">
+        <h3 style="margin-bottom:4px; padding-bottom:4px; font-size:.74rem; flex-shrink:0">${icon('map')} Cobertura de formación en Puntos de Venta (PDV)</h3>
+        <p style="font-size:.58rem; color:var(--gray3); margin:0 0 6px; flex-shrink:0">
+          Visitas del mes y cobertura trimestral móvil (90 días, por cédula única) sobre la planta de gestores activos (0–100 %).
         </p>
-        <div class="tbl-wrap" style="margin-top:0; flex-grow:1">
-          <table class="tbl-compact" style="width:100%; table-layout:fixed">
+        <div class="tbl-wrap" style="margin-top:0; flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden">
+          <table class="tbl-compact" style="width:100%; height:100%; table-layout:fixed; font-size:.68rem">
             <colgroup>
-              <col style="width:16%">
               <col style="width:20%">
-              <col style="width:23%">
-              <col style="width:21%">
-              <col style="width:20%">
+              <col style="width:22%">
+              <col style="width:32%">
+              <col style="width:26%">
             </colgroup>
             <thead>
               <tr>
-                <th>Mes</th>
-                <th class="r">Gestores</th>
-                <th class="r">PDV con Gestión</th>
-                <th class="r">PDV Visitados</th>
-                <th class="r">Cobertura %</th>
+                <th style="padding:4px 8px">Mes</th>
+                <th class="r" style="padding:4px 8px">Gestores</th>
+                <th class="r" style="padding:4px 8px">Gestores visitados</th>
+                <th class="r" style="padding:4px 8px">Cobertura %</th>
               </tr>
             </thead>
             <tbody>
-              ${COBERTURA_PDV.map(d => {
-                const bType = d.pct >= 55 ? 'g' : d.pct >= 40 ? 'y' : 'r';
+              ${cobVisitas.map(d => {
+                const bType = d.pctVis >= 80 ? 'g' : d.pctVis >= 60 ? 'y' : 'r';
                 return `
                   <tr>
-                    <td><strong>${d.mes}</strong></td>
-                    <td class="r">${d.gestores}</td>
-                    <td class="r">${d.gestion}</td>
-                    <td class="r">${d.visitas}</td>
-                    <td class="r">${badge(d.pct.toFixed(1).replace('.', ',') + '%', bType)}</td>
+                    <td style="padding:2px 8px"><strong>${d.mes}</strong></td>
+                    <td class="r" style="padding:2px 8px">${d.gestores}</td>
+                    <td class="r" style="padding:2px 8px"><strong>${d.visitasReal}</strong></td>
+                    <td class="r" style="padding:2px 8px">${badge(d.pctVis.toFixed(1).replace('.', ',') + ' %', bType)}</td>
                   </tr>
                 `;
               }).join('')}
               ${(() => {
-                const n = COBERTURA_PDV.length;
-                const avg = k => Math.round(COBERTURA_PDV.reduce((s, d) => s + d[k], 0) / n);
-                const avgPct = COBERTURA_PDV.reduce((s, d) => s + d.pct, 0) / n;
+                const avg = k => Math.round(cobVisitas.reduce((s, d) => s + d[k], 0) / nCob);
                 return `
                   <tr class="total">
-                    <td>Prom. Ene-${lastCobPDV.mes}</td>
-                    <td class="r">${avg('gestores')}</td>
-                    <td class="r">${avg('gestion')}</td>
-                    <td class="r">${avg('visitas')}</td>
-                    <td class="r">${badge(avgPct.toFixed(1).replace('.', ',') + '%', 'y')}</td>
+                    <td style="padding:4px 8px">Prom. Ene-${lastCobPDV.mes}</td>
+                    <td class="r" style="padding:4px 8px">${avg('gestores')}</td>
+                    <td class="r" style="padding:4px 8px">${avg('visitasReal')}</td>
+                    <td class="r" style="padding:4px 8px">${badge(avgPctCob.toFixed(1).replace('.', ',') + ' %', avgPctCob >= 75 ? 'g' : 'y')}</td>
                   </tr>
                 `;
               })()}
@@ -511,132 +623,89 @@ function renderCobertura() {
         </div>
       </div>
 
-      <div class="panel" style="padding:8px 16px">
-        <h3 style="margin-bottom:4px; padding-bottom:4px">${icon('store')} Universo de PDV y cobertura real por aliado (Ene-${lastCobPDV.mes})</h3>
-        <div class="tbl-wrap" style="margin-top:0">
-          <table class="tbl-compact">
-            <thead>
-              <tr>
-                <th>Aliado</th>
-                <th class="r">Universo PDV*</th>
-                <th class="r">PDV visitados</th>
-                <th class="r">Cobertura</th>
-                <th class="r">Visitas</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><strong>Colombiana de Comercio</strong> (Alkosto/Ktronix)</td>
-                <td class="r">54</td>
-                <td class="r">45</td>
-                <td class="r">${badge('83,3 %','g')}</td>
-                <td class="r">261</td>
-              </tr>
-              <tr>
-                <td><strong>Almacenes Éxito</strong> <span class="pend" style="font-size:.58rem">aliado retirado</span></td>
-                <td class="r">31</td>
-                <td class="r">36</td>
-                <td class="r">${badge('116 %','g')}</td>
-                <td class="r">99</td>
-              </tr>
-              <tr>
-                <td><strong>Cencosud</strong> (Jumbo/Metro/Easy)</td>
-                <td class="r">35</td>
-                <td class="r">33</td>
-                <td class="r">${badge('94,3 %','g')}</td>
-                <td class="r">120</td>
-              </tr>
-              <tr>
-                <td><strong>Olímpica</strong> <span class="pend" style="font-size:.58rem">solo ene · aliado retirado</span></td>
-                <td class="r">6</td>
-                <td class="r">4</td>
-                <td class="r">${badge('66,7 %','y')}</td>
-                <td class="r">8</td>
-              </tr>
-              <tr class="total">
-                <td>Total canal</td>
-                <td class="r">126</td>
-                <td class="r">118</td>
-                <td class="r">${badge('93,7 %','g')}</td>
-                <td class="r">488</td>
-              </tr>
-            </tbody>
-          </table>
+      <div style="display:flex; flex-direction:column; gap:10px; min-height:0">
+        <div class="panel" style="padding:10px 14px; display:flex; flex-direction:column; gap:8px; flex:1.25; min-height:0">
+          <div style="display:flex; flex-direction:column; flex:1; min-height:0">
+            <h3 style="margin-bottom:4px; padding-bottom:4px; font-size:.74rem; flex-shrink:0">${icon('store')} Visitas y cobertura real por aliado (Ene-${lastMesVis})</h3>
+            <div class="tbl-wrap" style="margin-top:2px; flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden">
+              <table class="tbl-compact" style="width:100%; height:100%; table-layout:fixed; font-size:.68rem">
+                <colgroup>
+                  <col style="width:58%">
+                  <col style="width:20%">
+                  <col style="width:22%">
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th style="padding:4px 8px">Aliado</th>
+                    <th class="r" style="padding:4px 8px">Visitas</th>
+                    <th class="r" style="padding:4px 8px">Cobertura</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td style="padding:4px 8px"><strong>Colombiana de Comercio</strong> (Alkosto/Ktronix)</td>
+                    <td class="r" style="padding:4px 8px"><strong>405</strong></td>
+                    <td class="r" style="padding:4px 8px">${badge('59,6 %','g')}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:4px 8px"><strong>Cencosud</strong> (Jumbo/Metro/Easy)</td>
+                    <td class="r" style="padding:4px 8px"><strong>167</strong></td>
+                    <td class="r" style="padding:4px 8px">${badge('24,6 %','g')}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:4px 8px"><strong>Almacenes Éxito</strong> <span class="pend" style="font-size:.52rem">retirado</span></td>
+                    <td class="r" style="padding:4px 8px">99</td>
+                    <td class="r" style="padding:4px 8px">${badge('14,6 %','y')}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:4px 8px"><strong>Olímpica</strong> <span class="pend" style="font-size:.52rem">solo ene · retirado</span></td>
+                    <td class="r" style="padding:4px 8px">8</td>
+                    <td class="r" style="padding:4px 8px">${badge('1,2 %','r')}</td>
+                  </tr>
+                  <tr class="total">
+                    <td style="padding:4px 8px">Total canal</td>
+                    <td class="r" style="padding:4px 8px"><strong>679</strong></td>
+                    <td class="r" style="padding:4px 8px">${badge('100,0 %','g')}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; flex-shrink:0">
+            <div style="background:rgba(0,205,147,.08); border-left:3px solid var(--teal); border-radius:6px; padding:5px 10px">
+              <div style="font-size:.52rem; font-weight:800; color:#008060; text-transform:uppercase">Aliados vigentes (2)</div>
+              <div style="font-size:.66rem; font-weight:800; color:var(--dark); margin-top:1px">572 visitas <span style="font-weight:600; color:var(--gray3)">(84 % del canal)</span></div>
+              <div style="font-size:.52rem; color:var(--gray3)">Colombiana de Comercio (60 %) + Cencosud (25 %)</div>
+            </div>
+            <div style="background:rgba(255,107,53,.07); border-left:3px solid var(--warn); border-radius:6px; padding:5px 10px">
+              <div style="font-size:.52rem; font-weight:800; color:#c44a1a; text-transform:uppercase">Aliados retirados (2)</div>
+              <div style="font-size:.66rem; font-weight:800; color:var(--dark); margin-top:1px">107 visitas <span style="font-weight:600; color:var(--gray3)">(16 % del canal)</span></div>
+              <div style="font-size:.52rem; color:var(--gray3)">Éxito (99 visitas) + Olímpica (8, solo ene)</div>
+            </div>
+          </div>
         </div>
-        <div style="font-size:.6rem; color:var(--gray3); margin-top:5px">* Universo = PDV físicos distintos observados en los cortes semanales "Como vamos" de Ene-${lastCobPDV.mes}. Coberturas &gt;100 % indican PDV que Formación visitó con nombre distinto al registrado en Como vamos ese corte, o puntos sin gestión comercial activa ese mes. <strong>Gestores del canal:</strong> ${RETAIL_DATA.ventas.cp[0].gestores} (ene) → ${RETAIL_DATA.ventas.cp[lastIdxV].gestores} (${lastMesV.toLowerCase()}); los cortes "Como vamos" no desagregan gestores por aliado.</div>
-      </div>
-    </div>
 
-    <div style="display:flex; flex-direction:column; gap:6px; margin-top:4px">
-    <div class="two-col" style="gap:10px; align-items:stretch; grid-template-columns:1fr 1.35fr">
-      <div class="panel" style="padding:8px 14px">
-        <h3 style="margin-bottom:2px; padding-bottom:2px; font-size:.7rem; border-bottom:1px dashed rgba(18,1,128,0.1)">${icon('map-pin')} Municipios Visitados (Ene-${lastCobPDV.mes})</h3>
-        <p style="font-size:.56rem; color:var(--gray3); margin:2px 0 6px">
-          Zonas y municipios con al menos una visita de formación registrada en el periodo.
-        </p>
-        <div style="display:flex; gap:14px">
-          <div style="flex:1">
-            <table class="tbl-compact" style="font-size:0.56rem; table-layout:fixed; width:100%">
-              <colgroup>
-                <col style="width:75%">
-                <col style="width:25%">
-              </colgroup>
-              <tbody>
-                ${RETAIL_DATA.mapa.slice(0, Math.ceil(RETAIL_DATA.mapa.length / 2)).map(pt => `
-                  <tr>
-                    <td style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"><strong>${pt.name}</strong></td>
-                    <td class="r" style="color:var(--teal)">${pt.visits}</td>
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          </div>
-          <div style="flex:1">
-            <table class="tbl-compact" style="font-size:0.56rem; table-layout:fixed; width:100%">
-              <colgroup>
-                <col style="width:75%">
-                <col style="width:25%">
-              </colgroup>
-              <tbody>
-                ${RETAIL_DATA.mapa.slice(Math.ceil(RETAIL_DATA.mapa.length / 2)).map(pt => `
-                  <tr>
-                    <td style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"><strong>${pt.name}</strong></td>
-                    <td class="r" style="color:var(--teal)">${pt.visits}</td>
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
+        <div class="panel" style="padding:10px 14px; display:flex; flex-direction:column; flex:0.85; min-height:0">
+          <h3 style="margin-bottom:4px; padding-bottom:4px; font-size:.74rem; flex-shrink:0">${icon('map-pin')} Municipios Visitados (Ene-${lastMesVis})</h3>
+          <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; flex:1; min-height:0; align-items:stretch">
+            ${mapaCols.map(col => `
+              <div style="display:flex; flex-direction:column; justify-content:space-between">
+                <table class="tbl-compact" style="font-size:.62rem; table-layout:fixed; width:100%; height:100%">
+                  <colgroup><col style="width:74%"><col style="width:26%"></colgroup>
+                  <tbody>
+                    ${col.map(pt => `
+                      <tr>
+                        <td style="padding:2px 4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis"><strong>${pt.name}</strong></td>
+                        <td class="r" style="padding:2px 4px; font-weight:700; color:var(--teal)">${pt.visits}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `).join('')}
           </div>
         </div>
       </div>
-      <div class="panel" style="padding:8px 14px; box-shadow:none; border:1px solid var(--gray2); display:flex; flex-direction:column; justify-content:space-between">
-        <div style="font-size:.6rem; font-weight:800; color:var(--blue); letter-spacing:.05em; margin-bottom:4px">${icon('tag', { size: 13 })} TIPO DE PUNTO VISITADO EN LAS 106 "SERDÁN" (Ene-${lastCobPDV.mes})</div>
-        <p style="font-size:.6rem; color:var(--dark); line-height:1.45; margin:0 0 6px"><strong>Sobre "Serdán" (106 visitas):</strong> empresa que provee promotores a ambos canales, no un aliado. De las 106: 48 puras Retail+Tradicional, 39 sedes/roles internos (no PDV), 18 con cédula activa en ambos canales <strong>(contadas en los dos)</strong> y 1 sin clasificar. Total atribuido: <strong>27 a Retail</strong> y <strong>57 a Tradicional</strong>.</p>
-        <div style="display:flex; gap:8px; flex-wrap:wrap">
-          <div style="flex:1; min-width:85px; text-align:center; background:var(--gray1); border-radius:8px; padding:5px">
-            <div style="font-weight:800; font-size:.9rem; color:var(--teal)">43</div>
-            <div style="font-size:.58rem; color:var(--gray3)">PDV físico</div>
-          </div>
-          <div style="flex:1; min-width:85px; text-align:center; background:var(--gray1); border-radius:8px; padding:5px">
-            <div style="font-weight:800; font-size:.9rem; color:var(--blue)">23</div>
-            <div style="font-size:.58rem; color:var(--gray3)">Sede Serdán</div>
-          </div>
-          <div style="flex:1; min-width:85px; text-align:center; background:var(--gray1); border-radius:8px; padding:5px">
-            <div style="font-weight:800; font-size:.9rem; color:var(--warn)">29</div>
-            <div style="font-size:.58rem; color:var(--gray3)">Itinerante</div>
-          </div>
-          <div style="flex:1; min-width:85px; text-align:center; background:var(--gray1); border-radius:8px; padding:5px">
-            <div style="font-weight:800; font-size:.9rem; color:var(--blue)">6</div>
-            <div style="font-size:.58rem; color:var(--gray3)">Ofic. SAC</div>
-          </div>
-          <div style="flex:1; min-width:85px; text-align:center; background:var(--gray1); border-radius:8px; padding:5px">
-            <div style="font-weight:800; font-size:.9rem; color:var(--gray3)">5</div>
-            <div style="font-size:.58rem; color:var(--gray3)">Supervisión</div>
-          </div>
-        </div>
-        <div style="font-size:.58rem; color:var(--gray3); margin-top:5px">Solo el 41 % fue a un PDV físico; el resto es actividad real de formación que no suma a cobertura de PDV.</div>
-      </div>
-    </div>
     </div>
     </div>
   `;
