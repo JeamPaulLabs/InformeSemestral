@@ -49,6 +49,8 @@ const DECKS = {
       [12,'D. Seguro SBS',null],[13,'D. Billetera',null],
       [14,'Asesores',null],
       [15,'Iniciativas',null],[16,'Evidencias',null],[17,'Evidencias Ago-Oct',null],[18,'Capacitaciones',null],
+      [19,'Monitoreo',null],
+      [20,'Estrategia',[['Iniciativas',"estrategiaTab('ini')"],['Cronograma',"estrategiaTab('cron')"],['KPIs',"estrategiaTab('kpi')"]]],
     ],
   },
   tradicional: {

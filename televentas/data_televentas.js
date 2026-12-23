@@ -244,26 +244,6 @@ const CAMPANAS_NUEVAS_AGO_OCT = [
   { c: 'Billetera Protegida',  reg: 15743, recibidos: 21042, ventas: 62,  contactab: '48 %', convSC: '1,0 %', perfil: 'r', rango: 'ago-oct' },
 ];
 
-/* ── ESQUEMA DE INCENTIVOS (extraído de liquidaciones) ──────── */
-const ESQUEMA_MESES = [
-  { mes: 'Ene', e1meta: 135, e1pago: 675000,  e2meta: 162, e2pago: 972000,  e3meta: 189, e3pago: 1323000, telemed: 6, condicional: 25, volante: null,   novedades: 'Meta inicial del equipo' },
-  { mes: 'Feb', e1meta: 135, e1pago: 675000,  e2meta: 162, e2pago: 972000,  e3meta: 189, e3pago: 1323000, telemed: 6, condicional: 25, volante: null,   novedades: 'Sin cambios' },
-  { mes: 'Mar', e1meta: 135, e1pago: 675000,  e2meta: 162, e2pago: 972000,  e3meta: 189, e3pago: 1323000, telemed: 6, condicional: 25, volante: null,   novedades: 'Sin cambios' },
-  { mes: 'Abr', e1meta: 140, e1pago: 700000,  e2meta: 168, e2pago: 1008000, e3meta: 196, e3pago: 1372000, telemed: 6, condicional: 25, volante: null,   novedades: 'Meta sube 3,7 % — equipo llega a 20 asesores' },
-  { mes: 'May', e1meta: 140, e1pago: 700000,  e2meta: 168, e2pago: 1008000, e3meta: 196, e3pago: 1372000, telemed: 6, condicional: 25, volante: 120,    novedades: 'Meta Volante: +Bono por 120 pólizas extra' },
-  { mes: 'Jun', e1meta: 140, e1pago: 700000,  e2meta: 168, e2pago: 1008000, e3meta: 196, e3pago: 1372000, telemed: 6, condicional: 25, volante: null,   novedades: 'Metas diferenciadas: top performers a 150 pólizas' },
-];
-
-/* ── INCENTIVOS EXTRAS PAGADOS (hoja INCENTIVOS SEGUROS) ───── */
-const INCENTIVOS_EXTRAS = [
-  { mes: 'Ene', total: 0,  eventos: 8,  nota: 'Incentivo destacado en torneo + varios incentivos menores' },
-  { mes: 'Feb', total: 0,  eventos: 7,  nota: 'Incentivos de rendimiento destacado + varios menores' },
-  { mes: 'Mar', total: 0,  eventos: 5,  nota: 'Incentivos de rendimiento medio' },
-  { mes: 'Abr', total: 0,  eventos: 5,  nota: 'Patrón similar a marzo' },
-  { mes: 'May', total: 0,  eventos: 7,  nota: 'Incentivo destacado + Meta Volante' },
-  { mes: 'Jun', total: 0,  eventos: 9,  nota: 'Incentivos de rendimiento por cumplimiento de metas' },
-];
-
 /* ── EQUIPO: ROTACIÓN Y METAS INDIVIDUALES ───────────────────── */
 const ROSTER = {
   estables:  14, // en todos los meses ene-may
@@ -276,28 +256,6 @@ const ROSTER = {
   ],
   rosterPorMes: [15, 17, 18, 20, 20, 21, 23, 24, 25, 23],  // ene-oct liquidados en BASE ACUMULADA (asesores comerciales de planta)
 };
-
-/* ── METAS INDIVIDUALES EN JUNIO (fuente: METAS ENERO A JUNIO.xlsx) */
-const METAS_JUN = [
-  { nombre: 'Jesús D. Cortés',       e1: 150, tendencia: 'top',    nota: 'Meta premium — mejor vendedor del canal' },
-  { nombre: 'Melissa P. Orozco',     e1: 150, tendencia: 'top',    nota: 'Meta premium — consistente todo el semestre' },
-  { nombre: 'Luisa L. Percy',        e1: 150, tendencia: 'top',    nota: 'Meta premium' },
-  { nombre: 'Alan Hernández',        e1: 140, tendencia: 'estable', nota: 'Estable' },
-  { nombre: 'Anderson Monterrosa',   e1: 140, tendencia: 'estable', nota: 'Estable' },
-  { nombre: 'Rhoymar Hdz.',          e1: 140, tendencia: 'sube',    nota: 'Subió desde meta reducida (40) en feb' },
-  { nombre: 'Santiago Chávez',       e1: 140, tendencia: 'estable', nota: 'Estable todo el semestre' },
-  { nombre: 'Yulieth Pacheco',       e1: 140, tendencia: 'estable', nota: 'Estable' },
-  { nombre: 'Dayana Guerrero',       e1: 132, tendencia: 'baja',    nota: 'Bajó 8 vs. mayo — leve ajuste' },
-  { nombre: 'Jean J. Guzmán',        e1: 130, tendencia: 'sube',    nota: 'Nuevo asesor — escala rápido' },
-  { nombre: 'Cesar Barrera',         e1: 130, tendencia: 'sube',    nota: 'Partió en 40, llegó a 130 en jun' },
-  { nombre: 'Isabella Rueda',        e1: 130, tendencia: 'baja',    nota: 'Irregular — 135→80→140→130' },
-  { nombre: 'Laura L. Herrera',      e1: 120, tendencia: 'riesgo',  nota: '⚠ Bajó de 140 a 120 — posible ausentismo' },
-  { nombre: 'Yannecce Mejía',        e1: 120, tendencia: 'sube',    nota: 'Partió en 40, subió a 120' },
-  { nombre: 'Julithza Padilla',      e1: 140, tendencia: 'estable', nota: 'Estable' },
-  { nombre: 'Valentina Orozco',      e1: 140, tendencia: 'estable', nota: 'Recuperó tras baja en marzo' },
-  { nombre: 'Nohelia H. Salas',      e1: 75,  tendencia: 'riesgo',  nota: '⚠ Bajó de 140 a 75 — posible incapacidad/reducción jornada' },
-  { nombre: 'Joelis J. Barros',      e1: 140, tendencia: 'recupera',nota: 'Recuperó tras caída a 80 en mayo' },
-];
 
 /* ── CAMPAÑAS ─────────────────────────────────────────────── */
 /* Consolidado ene–jun (semestre completo). Suma de registros/contactados/gestionados/
@@ -352,19 +310,6 @@ const AUTOGESTION_ASESORES = [
   { nombre: 'Luisa L. Percy',      meses: [1,3,9,18,44,65,61,33,41,13],  total: 288, cuarto: false },
   { nombre: 'Joelis J. Barros',    meses: [3,6,5,3,1,34,56,25,40,7],     total: 180, cuarto: true  },
   { nombre: 'Otros asesores*',     meses: [30,30,55,42,23,26,108,72,134,179], total: 699, cuarto: false },
-];
-
-/* ── AUTOGESTIÓN · tipificación de contactos (reporte de ventas.xlsx) ── */
-/* Top 8 motivos de no-venta + ventas por mes. Ordenado por total descendente. */
-const AUTOGESTION_TIPOS = [
-  { nombre: 'Venta exitosa',          meses: [43,45,95,115,218,287], total: 803 },  // alineado al tablero operativo actualizado (2026-07-16)
-  { nombre: 'No interesado producto', meses: [40,33,165,202,213,382], total: 1035 },
-  { nombre: 'Contestador',            meses: [21,29,127,74,69,442],  total: 762 },
-  { nombre: 'Cuelga llamada',         meses: [16,22,69,83,69,106],   total: 365 },
-  { nombre: 'No contesta',            meses: [10,3,33,119,60,89],    total: 314 },
-  { nombre: 'No resp. pago servicio', meses: [13,7,38,34,57,73],     total: 222 },
-  { nombre: 'Teléfono apagado',       meses: [1,0,10,37,82,26],      total: 156 },
-  { nombre: 'No interesado precio',   meses: [3,4,47,29,21,2],       total: 106 },
 ];
 
 /* ── AUTOGESTIÓN · motivos de descarte (`autogestion/detalle_autogestion.png`) ── */
