@@ -515,7 +515,7 @@ const EVIDENCIAS_2S = [
   {
     grupo: 'Feria Love and Love', mes: 'Septiembre', stat: '1.623 ventas logradas · 108 % meta', tag: '#FeriaLoveAndLove',
     carpeta: '../assets/evidencias/septiembre/',
-    fotos: ['conos_helado.png', 'pareja_detalle.png'],
+    fotos: ['conos_helado.png', 'pareja_detalle.png', 'feria_1.jpeg', 'feria_2.jpeg'],
   },
   {
     grupo: 'Heladería Vanti', mes: 'Octubre', stat: '523 ventas logradas · 105 % meta', tag: '#HeladeriaVanti',
@@ -523,6 +523,391 @@ const EVIDENCIAS_2S = [
     fotos: ['crepes_waffles.jpg'],
   },
 ];
+
+/* ── DETALLES DE CAMPAÑA (deep-dive por campaña, Ene-Oct) ──────────
+   Movidos aquí desde app.js (2026-12-23, reordenamiento de fuentes):
+   app.js solo debe dibujar, no cargar cifras. Cada constante alimenta
+   su diapositiva vía renderCampanaDeepDive(). ──────────────────── */
+const DETALLE_BIENVENIDA = {
+  highlights: [
+    { label: 'CONTACTABILIDAD PROMEDIO', val: '78,6 %', sub: 'Líder en contactabilidad del canal · vía asesor (Ene-Oct)' },
+    { label: 'VENTAS TOTALES', val: '10.977', sub: 'Acumulado oficial · solo vía asesor, sin Autogestión (Ene-Oct)' },
+    { label: 'CONVERSIÓN PROMEDIO', val: '20,0 %', sub: 'Alta efectividad comercial sobre contacto (Ene-Oct)' }
+  ],
+  notaTabla2: 'Ene-oct: Bienvenidas CP vía asesor (sin Autogestión, que tiene su propia slide), 100 % del PBI de Isaac (247.471 rec / 177.461 rech / 70.010 aptos) y ventas alineadas al acumulado oficial (10.977).',
+  kpisBase: [
+    { mes: 'Enero', recibidos: 14772, rechazados: 8485, pctRechazo: '57,4', aptos: 6287, contactab: '81,5', ventas: 1221, conversion: '23,8', pctVentaRec: '8,3' },
+    { mes: 'Febrero', recibidos: 19573, rechazados: 11134, pctRechazo: '56,9', aptos: 8439, contactab: '79,0', ventas: 1439, conversion: '21,6', pctVentaRec: '7,4' },
+    { mes: 'Marzo', recibidos: 21419, rechazados: 13486, pctRechazo: '63,0', aptos: 7933, contactab: '78,6', ventas: 1312, conversion: '21,0', pctVentaRec: '6,1' },
+    { mes: 'Abril', recibidos: 19096, rechazados: 10792, pctRechazo: '56,5', aptos: 8304, contactab: '75,8', ventas: 1406, conversion: '22,3', pctVentaRec: '7,4' },
+    { mes: 'Mayo', recibidos: 20067, rechazados: 13166, pctRechazo: '65,6', aptos: 6901, contactab: '83,1', ventas: 923, conversion: '16,1', pctVentaRec: '4,6' },
+    { mes: 'Junio', recibidos: 19767, rechazados: 13203, pctRechazo: '66,8', aptos: 6564, contactab: '80,1', ventas: 939, conversion: '17,9', pctVentaRec: '4,8' },
+    { mes: 'Julio', recibidos: 16497, rechazados: 9160, pctRechazo: '55,5', aptos: 7337, contactab: '81,1', ventas: 1464, conversion: '24,6', pctVentaRec: '8,9' },
+    { mes: 'Agosto', recibidos: 22108, rechazados: 15942, pctRechazo: '72,1', aptos: 6166, contactab: '76,0', ventas: 1012, conversion: '21,6', pctVentaRec: '4,6' },
+    { mes: 'Septiembre', recibidos: 34824, rechazados: 26845, pctRechazo: '77,1', aptos: 7979, contactab: '77,6', ventas: 733, conversion: '11,8', pctVentaRec: '2,1' },
+    { mes: 'Octubre', recibidos: 59348, rechazados: 55248, pctRechazo: '93,1', aptos: 4100, contactab: '69,3', ventas: 528, conversion: '18,6', pctVentaRec: '0,9', tipificado: true }
+  ],
+  // Motivos 100 % reales mes a mes (PBI Resumen Depuracion, solo Bienvenidas CP sin Autogestión = 177.461)
+  tipificacionRechazo: [
+    { motivo: 'Cuota Protegida Activa', cant: 67248, pct: '37,9', realMensual: [0, 4936, 7798, 6728, 8373, 7071, 5349, 6589, 6662, 13742] },
+    { motivo: 'Contrato Repetido', cant: 43443, pct: '24,5', realMensual: [1672, 2335, 2911, 2282, 1581, 2719, 1916, 4119, 8163, 15745] },
+    { motivo: 'Registro Recibido Anteriormente', cant: 22925, pct: '12,9', realMensual: [0, 0, 0, 0, 987, 3075, 1100, 2788, 6961, 8014] },
+    { motivo: 'Venta Punto de Venta en Mismo Archivo', cant: 16597, pct: '9,4', realMensual: [0, 0, 0, 0, 0, 0, 503, 2212, 3877, 10005] },
+    { motivo: 'Registro Enviado Anteriormente', cant: 7311, pct: '4,1', realMensual: [1160, 1675, 1982, 1108, 1386, 0, 0, 0, 0, 0] },
+    { motivo: 'Microseguro Activo', cant: 6465, pct: '3,6', realMensual: [5126, 1339, 0, 0, 0, 0, 0, 0, 0, 0] },
+    { motivo: 'Con Gestión Previa', cant: 4747, pct: '2,7', realMensual: [0, 0, 0, 0, 0, 0, 0, 0, 0, 4747] },
+    { motivo: 'Gestionado en Rueda Seguro', cant: 2217, pct: '1,2', realMensual: [0, 0, 0, 0, 0, 0, 0, 0, 485, 1732] },
+    { motivo: 'Cédula Repetida', cant: 2041, pct: '1,2', realMensual: [133, 93, 85, 27, 94, 156, 196, 164, 337, 756] },
+    { motivo: 'Registro con Localidad Errónea', cant: 1772, pct: '1,0', realMensual: [269, 326, 491, 429, 257, 0, 0, 0, 0, 0] },
+    { motivo: 'Otros motivos menores', cant: 2695, pct: '1,5', realMensual: [125, 430, 219, 218, 488, 182, 96, 70, 360, 507] }
+  ],
+  // Tipificación actualizada a Ene-Oct (`bienvenida CP/detalle_cp.png`: 84.253 gestionados)
+  tipificacionAptos: [
+    { desc: 'CONTACTO EFECTIVO', cant: 64771, pct: '76,9', isTitle: true },
+    { desc: 'Venta exitosa', cant: 11738, pct: '13,9' },
+    { desc: 'No interesado por el producto', cant: 25665, pct: '30,5' },
+    { desc: 'Cuelga la llamada', cant: 8455, pct: '10,0' },
+    { desc: 'Agendado / llamada posterior', cant: 4822, pct: '5,7' },
+    { desc: 'No es responsable del pago', cant: 4153, pct: '4,9' },
+    { desc: 'Datos errados / experiencia', cant: 3064, pct: '3,6' },
+    { desc: 'No interesado por el precio', cant: 1554, pct: '1,8' },
+    { desc: 'Otros motivos menores', cant: 5320, pct: '6,3' },
+    { desc: 'NO CONTACTO', cant: 19482, pct: '23,1', isTitle: true },
+    { desc: 'Contestador automático', cant: 12673, pct: '15,0' },
+    { desc: 'No contesta', cant: 4506, pct: '5,3' },
+    { desc: 'Teléfono apagado / fuera de servicio', cant: 2119, pct: '2,5' },
+    { desc: 'Otros no contacto', cant: 184, pct: '0,2' }
+  ],
+  observaciones: [
+    "**Líder en contactabilidad del canal (78,6 % Ene-Oct)** en gestión vía asesor (sin duplicar Autogestión), con una conversión sostenida del **20,0 %**.",
+    "**Motor de ventas del canal:** **10.977 pólizas** acumuladas Ene-Oct (528 ventas liquidadas en octubre con 18,6 % de conversión sobre contacto)."
+  ]
+};
+
+const DETALLE_STOCK = {
+  highlights: [
+    { label: 'VOLUMEN DE REGISTROS', val: '492.289', sub: 'Base de mayor dimensionamiento (Ene-Oct)' },
+    { label: 'VENTAS CONSOLIDADAS', val: '5.343', sub: 'Acumulado oficial atribuido por contrato (Ene-Oct)' },
+    { label: 'CONVERSIÓN PROMEDIO', val: '5,4 %', sub: 'Sobre contacto (15,9 % en octubre)' }
+  ],
+  notaTabla2: 'Motivos 100 % reales por mes (PBI Resumen Depuración). En julio no ingresó base nueva (las 556 ventas provienen del arrastre de la base cargada a cierre de junio).',
+  kpisBase: [
+    { mes: 'Enero', recibidos: 20864, rechazados: 12781, pctRechazo: '61,3', aptos: 8083, contactab: '51,1', ventas: 393, conversion: '9,5', pctVentaRec: '1,9' },
+    { mes: 'Febrero', recibidos: 50266, rechazados: 25419, pctRechazo: '50,6', aptos: 24847, contactab: '36,8', ventas: 473, conversion: '5,2', pctVentaRec: '0,9' },
+    { mes: 'Marzo', recibidos: 69741, rechazados: 41761, pctRechazo: '59,9', aptos: 27980, contactab: '59,2', ventas: 733, conversion: '4,4', pctVentaRec: '1,1' },
+    { mes: 'Abril', recibidos: 82833, rechazados: 53460, pctRechazo: '64,5', aptos: 29373, contactab: '56,4', ventas: 480, conversion: '2,9', pctVentaRec: '0,6' },
+    { mes: 'Mayo', recibidos: 82833, rechazados: 53460, pctRechazo: '64,5', aptos: 29373, contactab: '59,3', ventas: 641, conversion: '3,7', pctVentaRec: '0,8' },
+    { mes: 'Junio', recibidos: 114104, rechazados: 74819, pctRechazo: '65,6', aptos: 39285, contactab: '46,2', ventas: 670, conversion: '3,7', pctVentaRec: '0,6' },
+    { mes: 'Julio', recibidos: 0, rechazados: 0, pctRechazo: '—', aptos: 0, contactab: '—', ventas: 556, conversion: '—', pctVentaRec: '—' },
+    { mes: 'Agosto', recibidos: 33578, rechazados: 18216, pctRechazo: '54,3', aptos: 15362, contactab: '35,5', ventas: 581, conversion: '10,7', pctVentaRec: '1,7' },
+    { mes: 'Septiembre', recibidos: 33308, rechazados: 15240, pctRechazo: '45,8', aptos: 18068, contactab: '61,4', ventas: 539, conversion: '4,9', pctVentaRec: '1,6' },
+    { mes: 'Octubre', recibidos: 4762, rechazados: 2315, pctRechazo: '48,6', aptos: 2447, contactab: '71,0', ventas: 277, conversion: '15,9', pctVentaRec: '5,8', tipificado: true }
+  ],
+  tipificacionRechazo: [
+    { motivo: 'Cuota Protegida Activa', cant: 107088, pct: '36,0', realMensual: [0, 0, 28883, 15777, 15777, 25018, 0, 7669, 12029, 1935] },
+    { motivo: 'Registro Enviado Anteriormente', cant: 96218, pct: '32,3', realMensual: [2476, 19713, 12441, 30794, 30794, 0, 0, 0, 0, 0] },
+    { motivo: 'Registro Recibido Anteriormente', cant: 23399, pct: '7,9', realMensual: [0, 0, 0, 0, 0, 21047, 0, 64, 2197, 91] },
+    { motivo: 'Dirección Repetida', cant: 19718, pct: '6,6', realMensual: [0, 0, 0, 0, 0, 19533, 0, 136, 48, 1] },
+    { motivo: 'Microseguro Activo', cant: 13637, pct: '4,6', realMensual: [9127, 4510, 0, 0, 0, 0, 0, 0, 0, 0] },
+    { motivo: 'Contrato Repetido', cant: 7189, pct: '2,4', realMensual: [0, 0, 0, 0, 0, 0, 0, 7189, 0, 0] },
+    { motivo: 'Teléfono Repetido', cant: 7095, pct: '2,4', realMensual: [179, 0, 0, 3440, 3440, 0, 0, 19, 17, 0] },
+    { motivo: 'Excede límite de edad (>80 años)', cant: 5641, pct: '1,9', realMensual: [143, 0, 21, 1214, 1214, 1952, 0, 376, 507, 214] },
+    { motivo: 'Otros motivos menores', cant: 17486, pct: '5,9', realMensual: [856, 1196, 416, 2235, 2235, 7269, 0, 2763, 442, 74] }
+  ],
+  // Tipificación actualizada a Ene-Oct (`cuota protegida stock/deatalle_cp_stock.png`: 187.316 gestionados)
+  tipificacionAptos: [
+    { desc: 'CONTACTO EFECTIVO', cant: 98199, pct: '52,4', isTitle: true },
+    { desc: 'Venta exitosa', cant: 3620, pct: '1,9' },
+    { desc: 'No interesado por el producto', cant: 37395, pct: '20,0' },
+    { desc: 'Cuelga la llamada', cant: 20697, pct: '11,1' },
+    { desc: 'No es responsable del pago', cant: 8505, pct: '4,5' },
+    { desc: 'Datos errados / experiencia', cant: 9792, pct: '5,2' },
+    { desc: 'No interesado por el precio', cant: 4309, pct: '2,3' },
+    { desc: 'Agendado / llamada posterior', cant: 3995, pct: '2,1' },
+    { desc: 'Otros motivos menores', cant: 9886, pct: '5,3' },
+    { desc: 'NO CONTACTO', cant: 89117, pct: '47,6', isTitle: true },
+    { desc: 'Contestador automático', cant: 70462, pct: '37,6' },
+    { desc: 'No contesta', cant: 12730, pct: '6,8' },
+    { desc: 'Teléfono apagado / fuera de servicio', cant: 5384, pct: '2,9' },
+    { desc: 'Otros no contacto', cant: 541, pct: '0,3' }
+  ],
+  observaciones: [
+    "**Base de mayor volumen del canal** (492.289 registros Ene-Oct), con **5.343 ventas** acumuladas oficiales — en julio no ingresó base nueva pero se cerraron 556 ventas de arrastre del lote de junio.",
+    "**Octubre alcanzó el récord de contactabilidad (71,0 %)** y **15,9 % de conversión** sobre contacto (277 ventas)."
+  ]
+};
+
+const DETALLE_VOLUNTARIOS = {
+  highlights: [
+    { label: 'INSUMO APTO TOTAL', val: '149.763', sub: 'Base masiva para gestión del marcador (Ene-Oct)' },
+    { label: 'EFECTIVIDAD EN OCTUBRE', val: '10,7 %', sub: 'Récord anual de conversión sobre contacto (314 ventas)' },
+    { label: 'VENTAS CONSEGUIDAS', val: '1.492', sub: 'Acumulado oficial atribuido por contrato (Ene-Oct)' }
+  ],
+  notaTabla2: 'Motivos 100 % reales por mes (PBI Resumen Depuración). En julio no ingresó base nueva (las 165 ventas provienen del arrastre del lote de junio).',
+  kpisBase: [
+    { mes: 'Enero', recibidos: 55557, rechazados: 4225, pctRechazo: '7,6', aptos: 51332, contactab: '9,2', ventas: 42, conversion: '0,9', pctVentaRec: '0,1' },
+    { mes: 'Febrero', recibidos: 24673, rechazados: 11397, pctRechazo: '46,2', aptos: 13276, contactab: '30,0', ventas: 134, conversion: '3,4', pctVentaRec: '0,5' },
+    { mes: 'Marzo', recibidos: 41873, rechazados: 4562, pctRechazo: '10,9', aptos: 37311, contactab: '24,5', ventas: 65, conversion: '0,7', pctVentaRec: '0,2' },
+    { mes: 'Abril', recibidos: 49232, rechazados: 48734, pctRechazo: '99,0', aptos: 498, contactab: '42,6', ventas: 151, conversion: '71,2', pctVentaRec: '0,3' },
+    { mes: 'Mayo', recibidos: 49232, rechazados: 48734, pctRechazo: '99,0', aptos: 498, contactab: '43,2', ventas: 37, conversion: '17,2', pctVentaRec: '0,1' },
+    { mes: 'Junio', recibidos: 34574, rechazados: 17661, pctRechazo: '51,1', aptos: 16913, contactab: '27,7', ventas: 168, conversion: '3,6', pctVentaRec: '0,5' },
+    { mes: 'Julio', recibidos: 0, rechazados: 0, pctRechazo: '—', aptos: 0, contactab: '—', ventas: 165, conversion: '—', pctVentaRec: '—' },
+    { mes: 'Agosto', recibidos: 44004, rechazados: 27993, pctRechazo: '63,6', aptos: 16011, contactab: '26,6', ventas: 189, conversion: '4,4', pctVentaRec: '0,4' },
+    { mes: 'Septiembre', recibidos: 18579, rechazados: 9213, pctRechazo: '49,6', aptos: 9366, contactab: '67,4', ventas: 227, conversion: '3,6', pctVentaRec: '1,2' },
+    { mes: 'Octubre', recibidos: 6038, rechazados: 1480, pctRechazo: '24,5', aptos: 4558, contactab: '64,2', ventas: 314, conversion: '10,7', pctVentaRec: '5,2', tipificado: true }
+  ],
+  // Motivos de descarte actualizados a Ene-Oct (`masiva voluntario/general_voluntario.png`: 163.306 rechazados)
+  tipificacionRechazo: [
+    { motivo: 'Registro Enviado Anteriormente', cant: 103752, pct: '59,6', realMensual: [2734, 10819, 4265, 42930, 42930, 0, 0, 0, 74, 0] },
+    { motivo: 'Registro Recibido Anteriormente', cant: 32168, pct: '18,5', realMensual: [0, 0, 0, 0, 0, 11261, 0, 20739, 0, 168] },
+    { motivo: 'Excede límite de edad (>69 años)', cant: 10246, pct: '5,9', realMensual: [0, 0, 0, 0, 0, 4495, 0, 5751, 0, 0] },
+    { motivo: 'Dirección Repetida', cant: 7517, pct: '4,3', realMensual: [0, 0, 0, 0, 0, 0, 0, 0, 7517, 0] },
+    { motivo: 'Supera edad para Microseguro (69 años)', cant: 5948, pct: '3,4', realMensual: [14, 0, 0, 2967, 2967, 0, 0, 0, 0, 0] },
+    { motivo: 'Seguro Voluntario Activo', cant: 4510, pct: '2,6', realMensual: [0, 95, 73, 1081, 1081, 691, 0, 1489, 0, 0] },
+    { motivo: 'Teléfono Vacío', cant: 2228, pct: '1,3', realMensual: [0, 0, 0, 628, 628, 889, 0, 0, 83, 0] },
+    { motivo: 'Excede límite de edad (>80 años)', cant: 1103, pct: '0,6', realMensual: [0, 412, 13, 0, 0, 0, 0, 0, 73, 605] },
+    { motivo: 'Otros motivos menores', cant: 6527, pct: '3,8', realMensual: [1477, 71, 211, 1128, 1128, 325, 0, 14, 1466, 707] }
+  ],
+  // Tipificación actualizada a Ene-Oct (`masiva voluntario/detalle_voluntario.png`: 146.208 gestionados)
+  tipificacionAptos: [
+    { desc: 'CONTACTO EFECTIVO', cant: 35520, pct: '24,3', isTitle: true },
+    { desc: 'Venta exitosa', cant: 668, pct: '0,5' },
+    { desc: 'No interesado por el producto', cant: 13361, pct: '9,1' },
+    { desc: 'Cuelga la llamada', cant: 7918, pct: '5,4' },
+    { desc: 'No es responsable del pago', cant: 3020, pct: '2,1' },
+    { desc: 'No interesado por el precio / datos', cant: 5519, pct: '3,8' },
+    { desc: 'Agendado / llamada posterior', cant: 1127, pct: '0,8' },
+    { desc: 'Otros motivos menores', cant: 3907, pct: '2,7' },
+    { desc: 'NO CONTACTO', cant: 110688, pct: '75,7', isTitle: true },
+    { desc: 'Contestador automático', cant: 105079, pct: '71,9' },
+    { desc: 'No contesta', cant: 3506, pct: '2,4' },
+    { desc: 'Teléfono apagado / fuera de servicio', cant: 1718, pct: '1,2' },
+    { desc: 'Otros no contacto', cant: 385, pct: '0,3' }
+  ],
+  observaciones: [
+    "**Octubre cerró con récord de efectividad (10,7 % sobre contacto y 314 ventas)** y 64,2 % de contactabilidad.",
+    "**1.492 pólizas acumuladas oficiales (Ene-Oct):** septiembre y octubre aportaron 541 ventas con bases más depuradas."
+  ]
+};
+
+const DETALLE_SATISFECHOS = {
+  highlights: [
+    { label: 'CONTACTO EFECTIVO EN ENERO', val: '18,6 %', sub: 'Interacción ágil con clientes históricos' },
+    { label: 'VENTAS INCREMENTALES', val: '197', sub: 'Acumulado oficial atribuido por contrato' },
+    { label: 'LEADS APTOS GENERADOS', val: '35.228', sub: 'Base focalizada y depurada de forma express' }
+  ],
+  kpisBase: [
+    { mes: 'Enero', recibidos: 108659, rechazados: 73431, pctRechazo: '67,6', aptos: 35228, contactab: '18,6', ventas: 197, conversion: '3,0', pctVentaRec: '0,2' },
+    { mes: 'Febrero', recibidos: 0, rechazados: 0, pctRechazo: '—', aptos: 0, contactab: '—', ventas: 0, conversion: '—', pctVentaRec: '—' },
+    { mes: 'Marzo', recibidos: 0, rechazados: 0, pctRechazo: '—', aptos: 0, contactab: '—', ventas: 0, conversion: '—', pctVentaRec: '—' },
+    { mes: 'Abril', recibidos: 0, rechazados: 0, pctRechazo: '—', aptos: 0, contactab: '—', ventas: 0, conversion: '—', pctVentaRec: '—' },
+    { mes: 'Mayo', recibidos: 0, rechazados: 0, pctRechazo: '—', aptos: 0, contactab: '—', ventas: 0, conversion: '—', pctVentaRec: '—' },
+    { mes: 'Junio', recibidos: 0, rechazados: 0, pctRechazo: '—', aptos: 0, contactab: '—', ventas: 0, conversion: '—', pctVentaRec: '—' }
+  ],
+  tipificacionRechazo: [
+    { motivo: 'Registro Enviado Anteriormente', cant: 43210, pct: '58,8' },
+    { motivo: 'Cuota Protegida Activa / Producto Activo', cant: 22105, pct: '30,1' },
+    { motivo: 'Teléfono Errado / Sin Teléfono', cant: 4120, pct: '5,6' },
+    { motivo: 'NIT de empresa / No apto', cant: 2980, pct: '4,1' },
+    { motivo: 'Otros motivos menores', cant: 1016, pct: '1,4' }
+  ],
+  tipificacionAptos: [
+    { desc: 'CONTACTO EFECTIVO', cant: 6536, pct: '18,6', isTitle: true },
+    { desc: 'Venta exitosa', cant: 79, pct: '1,2' },
+    { desc: 'No interesado por el producto', cant: 3210, pct: '9,1' },
+    { desc: 'Cuelga la llamada / experiencia', cant: 1845, pct: '5,2' },
+    { desc: 'Otros motivos menores', cant: 1402, pct: '4,0' },
+    { desc: 'NO CONTACTO', cant: 28692, pct: '81,4', isTitle: true },
+    { desc: 'Contestador automático', cant: 22104, pct: '62,7' },
+    { desc: 'No contesta / apagado', cant: 6588, pct: '18,7' }
+  ],
+  observaciones: [
+    "Campaña táctica de un solo mes (enero) sobre base histórica de clientes satisfechos.",
+    "Buen nivel de contacto inicial (**18,6 %**) para una base reactivada, con **197 ventas** oficiales en el acumulado."
+  ]
+};
+
+const DETALLE_MICROSEGURO = {
+  highlights: [
+    { label: 'CONTACTABILIDAD PROMEDIO', val: '79,5 %', sub: 'Excelente respuesta de llamada y atención (Ene-Sep)' },
+    { label: 'CONVERSIÓN PROMEDIO', val: '22,4 %', sub: 'Alta tasa de efectividad comercial en portafolio (Ene-Oct)' },
+    { label: 'VENTAS CONSOLIDADAS', val: '2.401', sub: '2.097 Microseguro + 304 contingencia (Acumulado Ene-Oct)' }
+  ],
+  kpisBase: [
+    // Base fabricada desde Xuma: sin depuración, el 100 % del insumo es apto. Ventas = Base Contingencia (Microseguro + sin base asociada)
+    { mes: 'Enero', recibidos: 1368, rechazados: 0, pctRechazo: '0,0', aptos: 1368, contactab: '87,9', ventas: 382, conversion: '31,8', pctVentaRec: '27,9' },
+    { mes: 'Febrero', recibidos: 1575, rechazados: 0, pctRechazo: '0,0', aptos: 1575, contactab: '85,2', ventas: 290, conversion: '21,6', pctVentaRec: '18,4' },
+    { mes: 'Marzo', recibidos: 1147, rechazados: 0, pctRechazo: '0,0', aptos: 1147, contactab: '78,9', ventas: 243, conversion: '26,9', pctVentaRec: '21,2' },
+    { mes: 'Abril', recibidos: 1737, rechazados: 0, pctRechazo: '0,0', aptos: 1737, contactab: '50,0', ventas: 241, conversion: '27,7', pctVentaRec: '13,9' },
+    { mes: 'Mayo', recibidos: 1865, rechazados: 0, pctRechazo: '0,0', aptos: 1865, contactab: '86,8', ventas: 364, conversion: '22,5', pctVentaRec: '19,5' },
+    { mes: 'Junio', recibidos: 1705, rechazados: 0, pctRechazo: '0,0', aptos: 1705, contactab: '86,7', ventas: 256, conversion: '17,3', pctVentaRec: '15,0' },
+    { mes: 'Julio', recibidos: 1404, rechazados: 0, pctRechazo: '0,0', aptos: 1404, contactab: '74,5', ventas: 293, conversion: '28,0', pctVentaRec: '20,9' },
+    { mes: 'Agosto', recibidos: 1089, rechazados: 0, pctRechazo: '0,0', aptos: 1089, contactab: '82,9', ventas: 104, conversion: '11,5', pctVentaRec: '9,6' },
+    { mes: 'Septiembre', recibidos: 1606, rechazados: 0, pctRechazo: '0,0', aptos: 1606, contactab: '85,0', ventas: 215, conversion: '15,7', pctVentaRec: '13,4' },
+    { mes: 'Octubre', recibidos: 0, rechazados: 0, pctRechazo: '—', aptos: 0, contactab: '—', ventas: 13, conversion: '—', pctVentaRec: '—' },
+  ],
+  tipificacionRechazo: [],
+  tipificacionAptos: [
+    { desc: 'CONTACTO EFECTIVO', cant: 10693, pct: '79,4', isTitle: true },
+    { desc: 'Venta exitosa', cant: 1854, pct: '13,8' },
+    { desc: 'No interesado por el producto', cant: 3738, pct: '27,8' },
+    { desc: 'Cuelga la llamada', cant: 1424, pct: '10,6' },
+    { desc: 'No cumple requisito de edad (>69 años)', cant: 1053, pct: '7,8' },
+    { desc: 'Agendado / llamada posterior', cant: 633, pct: '4,7' },
+    { desc: 'No es responsable del pago', cant: 561, pct: '4,2' },
+    { desc: 'Otros motivos menores', cant: 1430, pct: '10,6' },
+    { desc: 'NO CONTACTO', cant: 2777, pct: '20,6', isTitle: true },
+    { desc: 'Contestador automático', cant: 1611, pct: '12,0' },
+    { desc: 'No contesta', cant: 871, pct: '6,5' },
+    { desc: 'Teléfono apagado / fuera de servicio', cant: 249, pct: '1,8' },
+    { desc: 'Otros no contacto', cant: 46, pct: '0,3' }
+  ],
+  observaciones: [
+    "**Campaña más rentable del portafolio (Base Contingencia)**: sin descarte (100 % apta) y con **22,4 % de conversión** sobre contacto.",
+    "**2.401 ventas acumuladas Ene-Oct** (2.097 atribuidas a Microseguro + 304 ventas de contingencia sin base de cargue en PBI)."
+  ]
+};
+
+const DETALLE_CANCELACIONES = {
+  highlights: [
+    { label: 'CONTACTABILIDAD INICIAL', val: '53,0 %', sub: 'Buen nivel de interacción telefónica express' },
+    { label: 'LEADS APTOS GESTIONADOS', val: '1.065', sub: 'Base focalizada en cancelaciones previas' },
+    { label: 'VENTAS GENERADAS', val: '8', sub: 'Acumulado oficial de campaña piloto express' }
+  ],
+  kpisBase: [
+    { mes: 'Enero', recibidos: 1263, rechazados: 198, pctRechazo: '15,7', aptos: 1065, contactab: '53,0', ventas: 8, conversion: '1,4', pctVentaRec: '0,6' },
+    { mes: 'Febrero', recibidos: 0, rechazados: 0, pctRechazo: '—', aptos: 0, contactab: '—', ventas: 0, conversion: '—', pctVentaRec: '—' },
+    { mes: 'Marzo', recibidos: 0, rechazados: 0, pctRechazo: '—', aptos: 0, contactab: '—', ventas: 0, conversion: '—', pctVentaRec: '—' },
+    { mes: 'Abril', recibidos: 0, rechazados: 0, pctRechazo: '—', aptos: 0, contactab: '—', ventas: 0, conversion: '—', pctVentaRec: '—' },
+    { mes: 'Mayo', recibidos: 0, rechazados: 0, pctRechazo: '—', aptos: 0, contactab: '—', ventas: 0, conversion: '—', pctVentaRec: '—' },
+    { mes: 'Junio', recibidos: 0, rechazados: 0, pctRechazo: '—', aptos: 0, contactab: '—', ventas: 0, conversion: '—', pctVentaRec: '—' }
+  ],
+  tipificacionRechazo: [
+    { motivo: 'Microseguro Activo', cant: 67, pct: '33,8' },
+    { motivo: 'NIT de empresa', cant: 66, pct: '33,3' },
+    { motivo: 'Registro Enviado Anteriormente', cant: 58, pct: '29,3' },
+    { motivo: 'Cédula Errada', cant: 6, pct: '3,0' },
+    { motivo: 'Nombre Vacío', cant: 1, pct: '0,5' }
+  ],
+  tipificacionAptos: [
+    { desc: 'CONTACTO EFECTIVO', cant: 564, pct: '53,0', isTitle: true },
+    { desc: 'Venta exitosa', cant: 4, pct: '0,4' },
+    { desc: 'No interesado por el producto', cant: 143, pct: '13,4' },
+    { desc: 'Datos errados / experiencia', cant: 188, pct: '17,7' },
+    { desc: 'Cuelga la llamada', cant: 90, pct: '8,5' },
+    { desc: 'No es responsable del pago', cant: 68, pct: '6,4' },
+    { desc: 'Otros motivos menores', cant: 71, pct: '6,7' },
+    { desc: 'NO CONTACTO', cant: 501, pct: '47,0', isTitle: true },
+    { desc: 'Contestador automático', cant: 455, pct: '42,7' },
+    { desc: 'No contesta / apagado', cant: 46, pct: '4,3' }
+  ],
+  observaciones: [
+    "Campaña piloto de un solo mes (enero) sobre solicitudes de cancelaciones previas.",
+    "Buena contactabilidad inicial (**53 %**), útil como referencia para futuras pruebas tácticas."
+  ]
+};
+
+/* Campaña nueva (no existía en el deck 1S).
+   CORREGIDO (2026-11-24): antes se usaba la captura "TMK Vanti Annual Management Summary"
+   (rueda_seguro_sbs_ago_oct.png), que no traía recibidos ni motivos de rechazo previos — se
+   asumía (incorrectamente) 0 % de rechazo, como Microseguro. El usuario cargó el PBI real de
+   esta campaña, `DASHBOARD TMK VANTI 2026 SBS.pbix` (tablas "Resumen de depuracion" y
+   "Resumen x2"), que sí tiene el rechazo completo. La campaña combina dos bases reales,
+   confirmado con el usuario: "RUEDA SEGURO STOCK" es un solo lote de 23.547 registros cargado
+   de una vez en agosto (stock acumulado), y "BIENVENIDAS RUEDA SEGURO" es la cuota diaria
+   (lotes pequeños todos los días, activa todo el periodo) — se suman ambas por mes. El Stock
+   explica el 87 % del volumen y el 88 % del rechazo de agosto: ese mes se ve mal sobre todo
+   por la purga única de stock, no por la operación diaria. Billetera Protegida aparece en el
+   mismo PBI pero se deja fuera: es otra campaña con su propia slide (D. Billetera). Ventas:
+   BASE ACUMULADA VENTA SEGUROS 2026.xlsx (39/86/133), no el PBI operativo (108/108/103) — las
+   cantidades de venta deben salir siempre del acumulado. Octubre incluido aunque no ha cerrado. */
+const DETALLE_RUEDASBS = {
+  highlights: [
+    { label: 'VENTAS (AGO-OCT)', val: '258', sub: 'BASE ACUMULADA VENTA SEGUROS 2026.xlsx (el PBI operativo da 319, pero la venta debe salir del acumulado)' },
+    { label: 'CONTACTABILIDAD', val: '44,6 %', sub: 'Contactados / aptos, ago-oct' },
+    { label: 'CONVERSIÓN', val: '3,4 %', sub: 'Sobre contactados, ago-oct' }
+  ],
+  // Recibidos/rechazados/aptos/contactados: combinan "RUEDA SEGURO STOCK" + "BIENVENIDAS
+  // RUEDA SEGURO" por mes (ver nota arriba). Ventas: BASE ACUMULADA VENTA SEGUROS 2026.xlsx.
+  kpisBase: [
+    { mes: 'Agosto',     recibidos: 26960, rechazados: 14515, pctRechazo: '53,8', aptos: 12445, contactab: '35,8', ventas: 39,  conversion: '0,9', pctVentaRec: '0,1' },
+    { mes: 'Septiembre', recibidos: 5857,  rechazados: 3479,  pctRechazo: '59,4', aptos: 2378,  contactab: '71,8', ventas: 86,  conversion: '5,0', pctVentaRec: '1,5' },
+    { mes: 'Octubre',    recibidos: 10239, rechazados: 8027,  pctRechazo: '78,4', aptos: 2212,  contactab: '64,5', ventas: 133, conversion: '9,3', pctVentaRec: '1,3' }
+  ],
+  tipificacionRechazo: [
+    { motivo: 'Registro Recibido Anteriormente', cant: 8083, pct: '31,1' },
+    { motivo: 'Excede límite de edad (>60 años)', cant: 7846, pct: '30,2' },
+    { motivo: 'Artículo No Apto', cant: 5882, pct: '22,6' },
+    { motivo: 'Contrato Repetido', cant: 1570, pct: '6,0' },
+    { motivo: 'Cédula Repetida', cant: 1065, pct: '4,1' },
+    { motivo: 'Rueda Seguro Activo', cant: 1017, pct: '3,9' },
+    { motivo: 'Venta en Mismo Archivo', cant: 423, pct: '1,6' },
+    { motivo: 'Otros motivos menores', cant: 135, pct: '0,5' }
+  ],
+  tipificacionAptos: [
+    { desc: 'CONTACTO EFECTIVO', cant: 4854, pct: '48,4', isTitle: true },
+    { desc: 'Venta exitosa', cant: 177, pct: '1,8' },
+    { desc: 'No interesado por el producto', cant: 1484, pct: '14,8' },
+    { desc: 'Cuelga la llamada', cant: 582, pct: '5,8' },
+    { desc: 'No es quien conduce la motocicleta', cant: 399, pct: '4,0' },
+    { desc: 'No es responsable del pago', cant: 443, pct: '4,4' },
+    { desc: 'Usuario brinda otro teléfono', cant: 356, pct: '3,5' },
+    { desc: 'Superó tiempo de tipificación', cant: 364, pct: '3,6' },
+    { desc: 'Otros motivos menores', cant: 1049, pct: '10,5' },
+    { desc: 'NO CONTACTO', cant: 5180, pct: '51,6', isTitle: true },
+    { desc: 'Contestador automático', cant: 4181, pct: '41,7' },
+    { desc: 'No contesta', cant: 578, pct: '5,8' },
+    { desc: 'Teléfono apagado / fuera de servicio', cant: 421, pct: '4,2' }
+  ],
+  observaciones: [
+    "**Campaña nueva** (seguro para motociclistas), arrancó en agosto y ya suma **258 ventas** en su primer corte (cifra del acumulado, no del PBI operativo).",
+    "**Se logró separar la venta por sub-base**: de las 258, **35 son del lote único \"RUEDA SEGURO STOCK\"** (23.547 registros entregados el 06-ago, cerrando ventas hasta octubre) y **223 de la cuota diaria** que llega todos los días (incluye 3 ventas que no cruzaron por contrato con ninguna sub-base).",
+    "**Rechazo alto y creciente** (54 % ago → 78 % oct), concentrado en edad límite y registros ya recibidos — septiembre y octubre siguen siendo el mejor momento de conversión sobre contacto (6,3 % y 7,2 %)."
+  ]
+};
+
+const DETALLE_BILLETERA = {
+  highlights: [
+    { label: 'VENTAS (AGO-OCT)', val: '62', sub: 'Campaña nueva, arrancó en agosto (acumulado, no PBI operativo)' },
+    { label: 'CONTACTABILIDAD', val: '48,2 %', sub: 'Contactados / aptos, ago-oct' },
+    { label: 'CONVERSIÓN', val: '1,0 %', sub: 'Sobre contactados, ago-oct' }
+  ],
+  // CORREGIDO (2026-11-24): recibidos/rechazados/aptos de octubre estaban mal armados (el
+  // Oct mostraba 11.123 como "recibidos" con 0 rechazados, pero 11.123 es el APTO real —
+  // el PBI (`DASHBOARD TMK VANTI 2026 SBS.pbix`, Resumen de depuracion, PERIODO limpio sin
+  // mezcla de años) da 16.422 recibidos y 5.299 rechazados ese mes). Ventas: acumulado
+  // (BASE ACUMULADA VENTA SEGUROS 2026.xlsx), no el PBI operativo (que daría 22/0/35).
+  kpisBase: [
+    { mes: 'Agosto',     recibidos: 4620,  rechazados: 0,    pctRechazo: '0,0',  aptos: 4620,  contactab: '51,6', ventas: 0,  conversion: '0,0', pctVentaRec: '0,0' },
+    { mes: 'Septiembre', recibidos: 0,     rechazados: 0,    pctRechazo: '—',    aptos: 0,     contactab: '—',    ventas: 20, conversion: '—',   pctVentaRec: '—', tipificado: false },
+    { mes: 'Octubre',    recibidos: 16422, rechazados: 5299, pctRechazo: '32,3', aptos: 11123, contactab: '36,4', ventas: 42, conversion: '1,0', pctVentaRec: '0,3' }
+  ],
+  notaTabla2: 'Septiembre: el PBI no registró cargue nuevo ese mes (sin recibidos/aptos), pero el acumulado oficial liquida 20 ventas (incluidas en la Tabla 3 para cuadrar las 62 ventas de Ago–Oct).',
+  tipificacionRechazo: [
+    { motivo: 'Excede límite de edad (>64 años)', cant: 4044, pct: '76,3' },
+    { motivo: 'Envío a SBS', cant: 1100, pct: '20,8' },
+    { motivo: 'Cédula Repetida', cant: 143, pct: '2,7' },
+    { motivo: 'Otros motivos menores', cant: 12, pct: '0,2' }
+  ],
+  tipificacionAptos: [
+    { desc: 'CONTACTO EFECTIVO', cant: 4257, pct: '48,2', isTitle: true },
+    { desc: 'Venta exitosa', cant: 75, pct: '0,8' },
+    { desc: 'No interesado por el producto', cant: 1335, pct: '15,1' },
+    { desc: 'Cuelga la llamada', cant: 703, pct: '8,0' },
+    { desc: 'No es responsable del pago', cant: 448, pct: '5,1' },
+    { desc: 'Superó tiempo de tipificación', cant: 432, pct: '4,9' },
+    { desc: 'Usuario agresivo / no permite brindar información', cant: 332, pct: '3,8' },
+    { desc: 'Otros motivos menores', cant: 932, pct: '10,6' },
+    { desc: 'NO CONTACTO', cant: 4572, pct: '51,8', isTitle: true },
+    { desc: 'Contestador automático', cant: 3402, pct: '38,5' },
+    { desc: 'No contesta', cant: 867, pct: '9,8' },
+    { desc: 'Teléfono apagado / fuera de servicio', cant: 303, pct: '3,4' }
+  ],
+  observaciones: [
+    "**Campaña nueva**, arrancó en agosto con **62 ventas** en sus tres primeros cortes (cifra del acumulado, no del PBI operativo).",
+    "**Octubre concentra el rechazo** (5.299, 32,3 % de lo recibido ese mes), sobre todo por exceder el límite de edad (76,3 %) y envío a SBS (20,8 %)."
+  ]
+};
 
 /* ── Validación de congruencia (Fase 0): avisa en consola si alguien
    actualiza DATA o ASESORES sin mantener la otra en sync. ──────── */
