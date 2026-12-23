@@ -41,42 +41,47 @@ const DATA = {
   cumplE1:         [111.2,  119.1, 110.6,  92.7,   84.9,   85.7],  // recalculado con ventasLiq corregido
   asesores:        [15,     17,    18,     20,      20,     21],
   promPolizas:     [150.1,  140.8, 136.7,  119.9,  109.3,  110.5],  // recalculado con ventasLiq corregido
-  // Extensión Jul–Oct para Ventas vs. Meta (Jul–Sep liquidación oficial; Oct operativo parcial a espera de liquidación)
-  mesesEneOct:     ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct'],
-  asesoresEneOct:  [15, 17, 18, 20, 20, 21, 23, 24, 25, 23], // Oct = 23 asesores comerciales de planta con ventas en BASE ACUMULADA
-  // ventasCPEneOct/ventasVOLEneOct CORREGIDOS (2026-11-24): tabla completa del usuario
-  // (`BASE ACUMULADA VENTA SEGUROS 2026.xlsx`, pivot INDUCIDO/VOLUNTARIOS por mes, canal
-  // Televentas) — CP+VOL cuadra exacto con ventasLiqEneOct en los 10 meses.
-  ventasCPEneOct:  [1695, 1837, 1926, 1845, 1568, 1748, 2171, 1700, 1577, 1003], // INDUCIDO
-  ventasVOLEneOct: [557,  557,  534,  553,  618,  572,  662,  410,  461,  398], // VOLUNTARIOS
+  // Extensión Jul–Nov para Ventas vs. Meta (Jul–Sep liquidación oficial; Oct-Nov operativo parcial a espera de liquidación)
+  mesesEneOct:     ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov'],
+  // Nov = null (s/d): se probaron 3 metodologías para reproducir "asesores de planta" desde
+  // ASESORES (conteo con venta CP+VOL, con/sin noPlanta, con/sin RS/BP) y ninguna reproduce el
+  // 23 ya publicado de octubre — la definición original no es reconstruible desde este archivo
+  // (mismo problema ya documentado en ROSTER.rosterPorMes). No se inventa el dato de noviembre.
+  asesoresEneOct:  [15, 17, 18, 20, 20, 21, 23, 24, 25, 23, null], // Oct = 23 asesores comerciales de planta con ventas en BASE ACUMULADA
+  // ventasCPEneOct/ventasVOLEneOct CORREGIDOS (2026-11-24, Nov añadido 2026-12-23): tabla
+  // completa del usuario (`BASE ACUMULADA VENTA SEGUROS 2026.xlsx`, pivot INDUCIDO/VOLUNTARIOS
+  // por mes, canal Televentas) — CP+VOL cuadra exacto con ventasLiqEneOct en los 11 meses.
+  ventasCPEneOct:  [1695, 1837, 1926, 1845, 1568, 1748, 2171, 1700, 1577, 1003, 979], // INDUCIDO
+  ventasVOLEneOct: [557,  557,  534,  553,  618,  572,  662,  410,  461,  398,  518], // VOLUNTARIOS
   // ventasOtrosEneOct (Rueda Seguro SBS + Billetera Protegida): valores del acumulado
   // `BASE ACUMULADA VENTA SEGUROS 2026.xlsx` (TAB - DINAMICA, canal TELEVENTAS) — NO del
   // DASHBOARD TMK VANTI 2026 SBS.pbix (ese PBI da el embudo/rechazo, pero las VENTAS deben
   // salir del acumulado, igual que CP/VOL). Ago: RS 39 (Billetera 0 ese mes en el acumulado).
-  // Sep: RS 86 + Billetera 20 = 106. Oct: RS 133 + Billetera 42 = 175. Se reporta aparte de
-  // "gen" (CP+VOL) — no se suma al total comparado con meta.
-  ventasOtrosEneOct:[0,   0,    0,    0,    0,    0,    0,    39,   106,  175],
-  // Jul-Oct (2026-11-23): reemplazados por el conteo de pólizas canal=TELEVENTAS,
-  // estado=ALTA TRANSACCIONAL de `context/01_Manual_Marca/BASE ACUMULADA VENTA SEGUROS 2026.xlsx`
-  // (hoja TAB - DINAMICA, corte 20-nov-2026) — ver nota completa en DATA_OP_JUL_AGO/SEP/OCT.
-  ventasLiqEneOct: [2252, 2394, 2460, 2398, 2186, 2320, 2833, 2110, 2038, 1401],
-  // Jul-Oct (2026-11-23) META VANTI: encontrada en `c:\01_Repositorios\06_Solicitud_Analisis\
-  // 13 Presupuesto\input\presupuesto 2026.xlsx` (hoja PRESUPUESTO, sección "NEGOCIO" =
-  // consolidado de las 4 gaseras Vanti, fila "TMK" = canal Televentas) — NO estaba en
-  // METAS ENERO A JUNIO.xlsx (que sí solo llega a junio), sino en este otro archivo del
-  // mismo repo de análisis de presupuesto. Valores reales por mes (no repetidos):
-  // INDUCIDOS(CP) jul-oct = 1231,20 / 1231,20 / 1282,50 / 1282,50; VOLUNTARIOS jul-oct =
-  // 391,65 / 333,90 / 537,60 / 592,20 — redondeados abajo igual que ene-jun ya estaba.
-  // META XUMA jul-oct: NO se encontró en este archivo ni en ningún otro del proyecto — los
+  // Sep: RS 86 + Billetera 20 = 106. Oct: RS 133 + Billetera 42 = 175. Nov: RS 123 + Billetera
+  // 40 = 163 (corte BASE ACUMULADA 21-dic; el PBI del SBS dashboard que da su propio embudo/
+  // contactabilidad NO se ha actualizado a noviembre — ver DETALLE_RUEDASBS/BILLETERA, que
+  // siguen en Ago-Oct). Se reporta aparte de "gen" (CP+VOL) — no se suma al total comparado con meta.
+  ventasOtrosEneOct:[0,   0,    0,    0,    0,    0,    0,    39,   106,  175,  163],
+  // Jul-Nov (2026-11-23, Nov añadido 2026-12-23): reemplazados por el conteo de pólizas
+  // canal=TELEVENTAS, estado=ALTA TRANSACCIONAL de `fuentes/ventas/televentas/BASE ACUMULADA
+  // VENTA SEGUROS 2026.xlsx` (corte 21-dic-2026) — ver nota completa en DATA_OP_JUL_AGO/SEP/OCT/NOV.
+  ventasLiqEneOct: [2252, 2394, 2460, 2398, 2186, 2320, 2833, 2110, 2038, 1401, 1497],
+  // Jul-Nov (2026-11-23, Nov añadido 2026-12-23) META VANTI: `c:\01_Repositorios\
+  // 06_Solicitud_Analisis\13 Presupuesto\input\presupuesto 2026.xlsx` (hoja PRESUPUESTO,
+  // sección "NEGOCIO", fila "TMK" = canal Televentas) — el archivo YA trae los 12 meses del
+  // año (no se actualizó, solo no se había leído hasta noviembre): INDUCIDOS(CP) nov = 1282,50
+  // (igual que oct), VOLUNTARIOS nov = 718,20 — NO estaba en METAS ENERO A JUNIO.xlsx (que sí
+  // solo llega a junio), sino en este otro archivo del mismo repo de análisis de presupuesto.
+  // META XUMA jul-nov: NO se encontró en este archivo ni en ningún otro del proyecto — los
   // valores de Xuma ene-jun (1703/1670/1670/2500/2100/2000 CP) no aparecen en el presupuesto
   // de las gaseras ni cuadran con ninguna proporción fija sobre la meta Vanti, así que no hay
-  // con qué extender jul-oct sin inventar. Se dejan en null (s/d) hasta que se indique la fuente.
-  metaVantiCPEneOct:  [1197, 1197, 1197, 1197, 1231.2, 1231.2, 1231.2, 1231.2, 1282.5, 1282.5],
-  metaVantiVOLEneOct: [498,  194.25, 370.65, 620.55, 220.5, 288.75, 391.65, 333.9, 537.6, 592.2],
-  metaVantiEneOct:    [1695, 1391.25, 1567.65, 1817.55, 1451.7, 1519.95, 1622.85, 1565.1, 1820.1, 1874.7],
-  metaXumaCPEneOct:   [1703, 1670, 1670, 2500, 2100, 2000, null, null, null, null],
-  metaXumaVOLEneOct:  [429,  500,  500,  500,  500,  500,  null, null, null, null],
-  metaXumaEneOct:     [2132, 2170, 2170, 3000, 2600, 2500, null, null, null, null],
+  // con qué extender jul-nov sin inventar. Se dejan en null (s/d) hasta que se indique la fuente.
+  metaVantiCPEneOct:  [1197, 1197, 1197, 1197, 1231.2, 1231.2, 1231.2, 1231.2, 1282.5, 1282.5, 1282.5],
+  metaVantiVOLEneOct: [498,  194.25, 370.65, 620.55, 220.5, 288.75, 391.65, 333.9, 537.6, 592.2, 718.2],
+  metaVantiEneOct:    [1695, 1391.25, 1567.65, 1817.55, 1451.7, 1519.95, 1622.85, 1565.1, 1820.1, 1874.7, 2000.7],
+  metaXumaCPEneOct:   [1703, 1670, 1670, 2500, 2100, 2000, null, null, null, null, null],
+  metaXumaVOLEneOct:  [429,  500,  500,  500,  500,  500,  null, null, null, null, null],
+  metaXumaEneOct:     [2132, 2170, 2170, 3000, 2600, 2500, null, null, null, null, null],
 };
 
 /* ── EXTENSIÓN JUL-SEP 2026 (embudo = PBI REPORTE DISTRIBUIDORA; ventas = liquidación OFICIAL) ──
@@ -188,6 +193,42 @@ const DATA_OP_OCT = {
     'CP Stock':           { aptos: 2447,  ventas: 108, contactados: 1738, recibidos: 4762,  rechazados: 2315 },
     'Masiva Voluntarios': { aptos: 4558,  ventas: 139, contactados: 2925, recibidos: 6038,  rechazados: 1480 },
     'Microseguro':        { aptos: 0,     ventas: 0,   contactados: 0 },
+  }
+};
+
+/* ── EXTENSIÓN NOVIEMBRE 2026 (embudo = PBI nuevo "Prueba db postgres 2.pbix", mismo esquema
+   que REPORTE DISTRIBUIDORA 1.pbix; ventas = BASE ACUMULADA VENTA SEGUROS 2026.xlsx) ──
+   Añadido 2026-12-23. Fuente nueva confirmada por el usuario como el reemplazo que usa Isaac
+   ("lo mismo que tiene isaac de gestión de bases que él actualiza"), extraída con pbixray a
+   `fuentes/embudo_pbi/televentas/cache_dic/Resumen_x2.parquet` (Resumen_Depuracion también
+   cacheado pero no usado aquí). Misma metodología que Oct: filtrada a Periodo real 2026-11,
+   Bienvenida CP ya fusiona Venta con asesor (78.878 filas) + Autogestión (67.651 filas) sin
+   duplicar (confirmado: 100 % de "Nombre base" en noviembre es "BASE ENTREGA - CUOTA
+   BIENVENIDAS...", igual que meses anteriores). recibidos=longitud de filas, rechazados=
+   DESCARTADOS no nulo, aptos=APTOS PARA GESTION==1, contactados=TIPO CONTACTO=='CONTACTO
+   EFECTIVO', ventas=VENTA==1 — fórmula verificada reproduciendo Oct con el MISMO cache nuevo:
+   recibidos y aptos cuadran exactos (95.366 / 7.163), pero contactados y ventas NO (5.316/645
+   contra 4.836/604 ya publicados) — es un problema de "snapshot": el cache de diciembre
+   captura más contactos/ventas que maduraron después del corte de octubre, no un error de
+   fórmula. Por eso noviembre queda `parcial: true` igual que octubre: registros/rechazados/
+   aptos son sólidos (recibidos y aptos se validan por fórmula), contactados/ventasOp son
+   aproximados a corte dic-21 y seguirán creciendo con la próxima liquidación. ventasLiq
+   (oficial) sale de BASE ACUMULADA, no de este PBI. No incluye Rueda Seguro SBS ni Billetera
+   Protegida: su propio PBI (DASHBOARD TMK VANTI 2026 SBS.pbix) no se ha actualizado a
+   noviembre — ver DETALLE_RUEDASBS/BILLETERA, que siguen en Ago-Oct. */
+const DATA_OP_NOV = {
+  mes: 'Nov',
+  parcial: true,
+  registros: 195959, rechazados: 160769, aptos: 35190, pctRechazo: 82.04,
+  gestionados: 35190, contactados: 19611, contactabilidad: 55.73, efectividad: 5.11,
+  ventasOp: 1002,   // referencia: "venta" marcada en el embudo PBI (Bienvenida+Stock+Voluntarios, sin duplicar Autogestión) — aproximado, corte dic-21
+  ventasLiq: 1497,  // OFICIAL: BASE ACUMULADA VENTA SEGUROS 2026.xlsx (canal=TELEVENTAS, ALTA TRANSACCIONAL), corte 21-dic-2026
+  asesores: null,   // s/d: no se reprodujo la metodología original de "asesores de planta" (ver nota en DATA.asesoresEneOct)
+  porCampana: {
+    'Bienvenidas CP':     { aptos: 7247,  ventas: 655, contactados: 5553, recibidos: 146529, rechazados: 139282 },
+    'CP Stock':           { aptos: 20845, ventas: 230, contactados: 8730, recibidos: 33129,  rechazados: 12284 },
+    'Masiva Voluntarios': { aptos: 7098,  ventas: 117, contactados: 5328, recibidos: 16301,  rechazados: 9203 },
+    'Microseguro':        { aptos: 2669,  ventas: 298, contactados: 2272, recibidos: 2669,   rechazados: 0 },
   }
 };
 
@@ -536,11 +577,16 @@ const EVIDENCIAS_2S = [
    su diapositiva vía renderCampanaDeepDive(). ──────────────────── */
 const DETALLE_BIENVENIDA = {
   highlights: [
-    { label: 'CONTACTABILIDAD PROMEDIO', val: '78,6 %', sub: 'Líder en contactabilidad del canal · vía asesor (Ene-Oct)' },
-    { label: 'VENTAS TOTALES', val: '10.977', sub: 'Acumulado oficial · solo vía asesor, sin Autogestión (Ene-Oct)' },
-    { label: 'CONVERSIÓN PROMEDIO', val: '20,0 %', sub: 'Alta efectividad comercial sobre contacto (Ene-Oct)' }
+    { label: 'CONTACTABILIDAD PROMEDIO', val: '78,4 %', sub: 'Líder en contactabilidad del canal · vía asesor+Autogestión fusionado (Ene-Nov)' },
+    { label: 'VENTAS TOTALES', val: '11.632', sub: 'Acumulado oficial (Ene-Nov; incluye Autogestión fusionada, ver nota)' },
+    { label: 'CONVERSIÓN PROMEDIO', val: '19,2 %', sub: 'Alta efectividad comercial sobre contacto (Ene-Nov)' }
   ],
-  notaTabla2: 'Ene-oct: Bienvenidas CP vía asesor (sin Autogestión, que tiene su propia slide), 100 % del PBI de Isaac (247.471 rec / 177.461 rech / 70.010 aptos) y ventas alineadas al acumulado oficial (10.977).',
+  // Noviembre (2026-12-23): fila añadida con PBI nuevo (ver DATA_OP_NOV) — recibidos/aptos ya
+  // fusionan Venta con asesor + Autogestión (igual que jul-oct), por eso "vía asesor" del
+  // label de arriba ya no aplica solo a noviembre; se deja la nota aclarando el cambio. Sin
+  // desglose de motivos para noviembre (tipificado:false): no se hizo el cruce manual por
+  // motivo todavía, no es que falte el dato agregado.
+  notaTabla2: 'Ene-oct: Bienvenidas CP vía asesor (sin Autogestión, que tiene su propia slide), 100 % del PBI de Isaac (247.471 rec / 177.461 rech / 70.010 aptos) y ventas alineadas al acumulado oficial (10.977). Noviembre: PBI nuevo, ya fusiona asesor+Autogestión (146.529 rec / 139.282 rech / 7.247 aptos), sin desglose de motivos todavía.',
   kpisBase: [
     { mes: 'Enero', recibidos: 14772, rechazados: 8485, pctRechazo: '57,4', aptos: 6287, contactab: '81,5', ventas: 1221, conversion: '23,8', pctVentaRec: '8,3' },
     { mes: 'Febrero', recibidos: 19573, rechazados: 11134, pctRechazo: '56,9', aptos: 8439, contactab: '79,0', ventas: 1439, conversion: '21,6', pctVentaRec: '7,4' },
@@ -551,7 +597,8 @@ const DETALLE_BIENVENIDA = {
     { mes: 'Julio', recibidos: 16497, rechazados: 9160, pctRechazo: '55,5', aptos: 7337, contactab: '81,1', ventas: 1464, conversion: '24,6', pctVentaRec: '8,9' },
     { mes: 'Agosto', recibidos: 22108, rechazados: 15942, pctRechazo: '72,1', aptos: 6166, contactab: '76,0', ventas: 1012, conversion: '21,6', pctVentaRec: '4,6' },
     { mes: 'Septiembre', recibidos: 34824, rechazados: 26845, pctRechazo: '77,1', aptos: 7979, contactab: '77,6', ventas: 733, conversion: '11,8', pctVentaRec: '2,1' },
-    { mes: 'Octubre', recibidos: 59348, rechazados: 55248, pctRechazo: '93,1', aptos: 4100, contactab: '69,3', ventas: 528, conversion: '18,6', pctVentaRec: '0,9', tipificado: true }
+    { mes: 'Octubre', recibidos: 59348, rechazados: 55248, pctRechazo: '93,1', aptos: 4100, contactab: '69,3', ventas: 528, conversion: '18,6', pctVentaRec: '0,9', tipificado: true },
+    { mes: 'Noviembre', recibidos: 146529, rechazados: 139282, pctRechazo: '95,1', aptos: 7247, contactab: '76,6', ventas: 655, conversion: '11,8', pctVentaRec: '0,4', tipificado: false }
   ],
   // Motivos 100 % reales mes a mes (PBI Resumen Depuracion, solo Bienvenidas CP sin Autogestión = 177.461)
   tipificacionRechazo: [
@@ -585,18 +632,18 @@ const DETALLE_BIENVENIDA = {
     { desc: 'Otros no contacto', cant: 184, pct: '0,2' }
   ],
   observaciones: [
-    "**Líder en contactabilidad del canal (78,6 % Ene-Oct)** en gestión vía asesor (sin duplicar Autogestión), con una conversión sostenida del **20,0 %**.",
-    "**Motor de ventas del canal:** **10.977 pólizas** acumuladas Ene-Oct (528 ventas liquidadas en octubre con 18,6 % de conversión sobre contacto)."
+    "**Líder en contactabilidad del canal (78,4 % Ene-Nov)**, con una conversión sostenida del **19,2 %** — noviembre ya llega con el nuevo PBI que fusiona asesor+Autogestión en la misma base.",
+    "**Motor de ventas del canal:** **11.632 pólizas** acumuladas Ene-Nov (655 ventas en noviembre, sin desglose de motivos de rechazo todavía para ese mes)."
   ]
 };
 
 const DETALLE_STOCK = {
   highlights: [
-    { label: 'VOLUMEN DE REGISTROS', val: '492.289', sub: 'Base de mayor dimensionamiento (Ene-Oct)' },
-    { label: 'VENTAS CONSOLIDADAS', val: '5.343', sub: 'Acumulado oficial atribuido por contrato (Ene-Oct)' },
-    { label: 'CONVERSIÓN PROMEDIO', val: '5,4 %', sub: 'Sobre contacto (15,9 % en octubre)' }
+    { label: 'VOLUMEN DE REGISTROS', val: '525.418', sub: 'Base de mayor dimensionamiento (Ene-Nov)' },
+    { label: 'VENTAS CONSOLIDADAS', val: '5.573', sub: 'Acumulado oficial atribuido por contrato (Ene-Nov)' },
+    { label: 'CONVERSIÓN PROMEDIO', val: '5,1 %', sub: 'Sobre contacto (2,6 % en noviembre)' }
   ],
-  notaTabla2: 'Motivos 100 % reales por mes (PBI Resumen Depuración). En julio no ingresó base nueva (las 556 ventas provienen del arrastre de la base cargada a cierre de junio).',
+  notaTabla2: 'Motivos 100 % reales por mes (PBI Resumen Depuración) hasta octubre. En julio no ingresó base nueva (las 556 ventas provienen del arrastre de la base cargada a cierre de junio). Noviembre: PBI nuevo (ver DATA_OP_NOV), sin desglose de motivos todavía.',
   kpisBase: [
     { mes: 'Enero', recibidos: 20864, rechazados: 12781, pctRechazo: '61,3', aptos: 8083, contactab: '51,1', ventas: 393, conversion: '9,5', pctVentaRec: '1,9' },
     { mes: 'Febrero', recibidos: 50266, rechazados: 25419, pctRechazo: '50,6', aptos: 24847, contactab: '36,8', ventas: 473, conversion: '5,2', pctVentaRec: '0,9' },
@@ -607,7 +654,8 @@ const DETALLE_STOCK = {
     { mes: 'Julio', recibidos: 0, rechazados: 0, pctRechazo: '—', aptos: 0, contactab: '—', ventas: 556, conversion: '—', pctVentaRec: '—' },
     { mes: 'Agosto', recibidos: 33578, rechazados: 18216, pctRechazo: '54,3', aptos: 15362, contactab: '35,5', ventas: 581, conversion: '10,7', pctVentaRec: '1,7' },
     { mes: 'Septiembre', recibidos: 33308, rechazados: 15240, pctRechazo: '45,8', aptos: 18068, contactab: '61,4', ventas: 539, conversion: '4,9', pctVentaRec: '1,6' },
-    { mes: 'Octubre', recibidos: 4762, rechazados: 2315, pctRechazo: '48,6', aptos: 2447, contactab: '71,0', ventas: 277, conversion: '15,9', pctVentaRec: '5,8', tipificado: true }
+    { mes: 'Octubre', recibidos: 4762, rechazados: 2315, pctRechazo: '48,6', aptos: 2447, contactab: '71,0', ventas: 277, conversion: '15,9', pctVentaRec: '5,8', tipificado: true },
+    { mes: 'Noviembre', recibidos: 33129, rechazados: 12284, pctRechazo: '37,1', aptos: 20845, contactab: '41,9', ventas: 230, conversion: '2,6', pctVentaRec: '0,7', tipificado: false }
   ],
   tipificacionRechazo: [
     { motivo: 'Cuota Protegida Activa', cant: 107088, pct: '36,0', realMensual: [0, 0, 28883, 15777, 15777, 25018, 0, 7669, 12029, 1935] },
@@ -638,18 +686,18 @@ const DETALLE_STOCK = {
     { desc: 'Otros no contacto', cant: 541, pct: '0,3' }
   ],
   observaciones: [
-    "**Base de mayor volumen del canal** (492.289 registros Ene-Oct), con **5.343 ventas** acumuladas oficiales — en julio no ingresó base nueva pero se cerraron 556 ventas de arrastre del lote de junio.",
-    "**Octubre alcanzó el récord de contactabilidad (71,0 %)** y **15,9 % de conversión** sobre contacto (277 ventas)."
+    "**Base de mayor volumen del canal** (525.418 registros Ene-Nov), con **5.573 ventas** acumuladas oficiales — en julio no ingresó base nueva pero se cerraron 556 ventas de arrastre del lote de junio.",
+    "**Octubre alcanzó el récord de contactabilidad (71,0 %)** y **15,9 % de conversión** sobre contacto (277 ventas); noviembre trajo la base más grande del año (33.129 registros) con 230 ventas."
   ]
 };
 
 const DETALLE_VOLUNTARIOS = {
   highlights: [
-    { label: 'INSUMO APTO TOTAL', val: '149.763', sub: 'Base masiva para gestión del marcador (Ene-Oct)' },
+    { label: 'INSUMO APTO TOTAL', val: '156.861', sub: 'Base masiva para gestión del marcador (Ene-Nov)' },
     { label: 'EFECTIVIDAD EN OCTUBRE', val: '10,7 %', sub: 'Récord anual de conversión sobre contacto (314 ventas)' },
-    { label: 'VENTAS CONSEGUIDAS', val: '1.492', sub: 'Acumulado oficial atribuido por contrato (Ene-Oct)' }
+    { label: 'VENTAS CONSEGUIDAS', val: '1.609', sub: 'Acumulado oficial atribuido por contrato (Ene-Nov)' }
   ],
-  notaTabla2: 'Motivos 100 % reales por mes (PBI Resumen Depuración). En julio no ingresó base nueva (las 165 ventas provienen del arrastre del lote de junio).',
+  notaTabla2: 'Motivos 100 % reales por mes (PBI Resumen Depuración) hasta octubre. En julio no ingresó base nueva (las 165 ventas provienen del arrastre del lote de junio). Noviembre: PBI nuevo (ver DATA_OP_NOV), sin desglose de motivos todavía.',
   kpisBase: [
     { mes: 'Enero', recibidos: 55557, rechazados: 4225, pctRechazo: '7,6', aptos: 51332, contactab: '9,2', ventas: 42, conversion: '0,9', pctVentaRec: '0,1' },
     { mes: 'Febrero', recibidos: 24673, rechazados: 11397, pctRechazo: '46,2', aptos: 13276, contactab: '30,0', ventas: 134, conversion: '3,4', pctVentaRec: '0,5' },
@@ -660,7 +708,8 @@ const DETALLE_VOLUNTARIOS = {
     { mes: 'Julio', recibidos: 0, rechazados: 0, pctRechazo: '—', aptos: 0, contactab: '—', ventas: 165, conversion: '—', pctVentaRec: '—' },
     { mes: 'Agosto', recibidos: 44004, rechazados: 27993, pctRechazo: '63,6', aptos: 16011, contactab: '26,6', ventas: 189, conversion: '4,4', pctVentaRec: '0,4' },
     { mes: 'Septiembre', recibidos: 18579, rechazados: 9213, pctRechazo: '49,6', aptos: 9366, contactab: '67,4', ventas: 227, conversion: '3,6', pctVentaRec: '1,2' },
-    { mes: 'Octubre', recibidos: 6038, rechazados: 1480, pctRechazo: '24,5', aptos: 4558, contactab: '64,2', ventas: 314, conversion: '10,7', pctVentaRec: '5,2', tipificado: true }
+    { mes: 'Octubre', recibidos: 6038, rechazados: 1480, pctRechazo: '24,5', aptos: 4558, contactab: '64,2', ventas: 314, conversion: '10,7', pctVentaRec: '5,2', tipificado: true },
+    { mes: 'Noviembre', recibidos: 16301, rechazados: 9203, pctRechazo: '56,5', aptos: 7098, contactab: '75,1', ventas: 117, conversion: '2,2', pctVentaRec: '0,7', tipificado: false }
   ],
   // Motivos de descarte actualizados a Ene-Oct (`masiva voluntario/general_voluntario.png`: 163.306 rechazados)
   tipificacionRechazo: [
@@ -692,7 +741,7 @@ const DETALLE_VOLUNTARIOS = {
   ],
   observaciones: [
     "**Octubre cerró con récord de efectividad (10,7 % sobre contacto y 314 ventas)** y 64,2 % de contactabilidad.",
-    "**1.492 pólizas acumuladas oficiales (Ene-Oct):** septiembre y octubre aportaron 541 ventas con bases más depuradas."
+    "**1.609 pólizas acumuladas oficiales (Ene-Nov):** septiembre y octubre aportaron 541 ventas con bases más depuradas; noviembre sumó 117 más sobre una base de 16.301 registros."
   ]
 };
 
@@ -735,9 +784,9 @@ const DETALLE_SATISFECHOS = {
 
 const DETALLE_MICROSEGURO = {
   highlights: [
-    { label: 'CONTACTABILIDAD PROMEDIO', val: '79,5 %', sub: 'Excelente respuesta de llamada y atención (Ene-Sep)' },
-    { label: 'CONVERSIÓN PROMEDIO', val: '22,4 %', sub: 'Alta tasa de efectividad comercial en portafolio (Ene-Oct)' },
-    { label: 'VENTAS CONSOLIDADAS', val: '2.401', sub: '2.097 Microseguro + 304 contingencia (Acumulado Ene-Oct)' }
+    { label: 'CONTACTABILIDAD PROMEDIO', val: '80,4 %', sub: 'Excelente respuesta de llamada y atención (Ene-Nov)' },
+    { label: 'CONVERSIÓN PROMEDIO', val: '20,8 %', sub: 'Alta tasa de efectividad comercial en portafolio (Ene-Nov)' },
+    { label: 'VENTAS CONSOLIDADAS', val: '2.699', sub: 'Acumulado Ene-Nov (noviembre ya con recibidos/contactab del PBI nuevo, ver DATA_OP_NOV)' }
   ],
   kpisBase: [
     // Base fabricada desde Xuma: sin depuración, el 100 % del insumo es apto. Ventas = Base Contingencia (Microseguro + sin base asociada)
@@ -751,6 +800,13 @@ const DETALLE_MICROSEGURO = {
     { mes: 'Agosto', recibidos: 1089, rechazados: 0, pctRechazo: '0,0', aptos: 1089, contactab: '82,9', ventas: 104, conversion: '11,5', pctVentaRec: '9,6' },
     { mes: 'Septiembre', recibidos: 1606, rechazados: 0, pctRechazo: '0,0', aptos: 1606, contactab: '85,0', ventas: 215, conversion: '15,7', pctVentaRec: '13,4' },
     { mes: 'Octubre', recibidos: 0, rechazados: 0, pctRechazo: '—', aptos: 0, contactab: '—', ventas: 13, conversion: '—', pctVentaRec: '—' },
+    // Noviembre (2026-12-23): a diferencia de ene-sep (donde "ventas" mezcla Microseguro +
+    // contingencia sin base propia) y de oct (0 tráfico en PBI, ventas 13 de contingencia
+    // pura), noviembre SÍ tuvo tráfico en el PBI nuevo bajo "MICROSEGURO ACTIVO" — recibidos/
+    // aptos/contactab/ventas de esta fila son ese tráfico tal cual (298 ventas), sin el ajuste
+    // de contingencia que sí se le hizo a meses anteriores. Pendiente reconciliar contra BASE
+    // ACUMULADA cuando se trabaje a fondo el resto de campañas de noviembre.
+    { mes: 'Noviembre', recibidos: 2669, rechazados: 0, pctRechazo: '0,0', aptos: 2669, contactab: '85,1', ventas: 298, conversion: '13,1', pctVentaRec: '11,2' },
   ],
   tipificacionRechazo: [],
   tipificacionAptos: [
@@ -769,8 +825,8 @@ const DETALLE_MICROSEGURO = {
     { desc: 'Otros no contacto', cant: 46, pct: '0,3' }
   ],
   observaciones: [
-    "**Campaña más rentable del portafolio (Base Contingencia)**: sin descarte (100 % apta) y con **22,4 % de conversión** sobre contacto.",
-    "**2.401 ventas acumuladas Ene-Oct** (2.097 atribuidas a Microseguro + 304 ventas de contingencia sin base de cargue en PBI)."
+    "**Campaña más rentable del portafolio (Base Contingencia)**: sin descarte (100 % apta) y con **20,8 % de conversión** sobre contacto.",
+    "**2.699 ventas acumuladas Ene-Nov** (2.401 Ene-Oct + 298 en noviembre, ya con tráfico propio en el PBI nuevo)."
   ]
 };
 

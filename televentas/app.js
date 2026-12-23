@@ -121,17 +121,17 @@ function renderVentas() {
   el.innerHTML = `
     <div class="kpi-grid" style="gap:10px; margin-bottom:4px">
       <div class="kpi-card" style="padding:6px 16px; border-left-color:var(--teal)">
-        <div class="kpi-label" style="font-size:.62rem">Pólizas acumuladas · Ene–Oct</div>
+        <div class="kpi-label" style="font-size:.62rem">Pólizas acumuladas · Ene–Nov</div>
         <div class="kpi-val" style="font-size:1.55rem; color:var(--teal)">${fmt(totalGen)}</div>
-        <div class="kpi-sub" style="font-size:.54rem">Ene–Oct acumulado oficial (ALTA TRANSACCIONAL) · CP+VOL (sin Rueda SBS/Billetera, ver Consolidado de Bases)</div>
+        <div class="kpi-sub" style="font-size:.54rem">Ene–Nov acumulado oficial (ALTA TRANSACCIONAL) · CP+VOL (sin Rueda SBS/Billetera, ver Consolidado de Bases)</div>
       </div>
       <div class="kpi-card" style="padding:6px 16px">
-        <div class="kpi-label" style="font-size:.62rem">Cuota Protegida (Ene–Oct)</div>
+        <div class="kpi-label" style="font-size:.62rem">Cuota Protegida (Ene–Nov)</div>
         <div class="kpi-val" style="font-size:1.35rem; color:var(--teal)">${fmt(totalCP)}</div>
         <div class="kpi-sub" style="font-size:.54rem">${Math.round(totalCP / totalGen * 100)} % del portafolio total</div>
       </div>
       <div class="kpi-card" style="padding:6px 16px">
-        <div class="kpi-label" style="font-size:.62rem">Combo Vida (Ene–Oct)</div>
+        <div class="kpi-label" style="font-size:.62rem">Combo Vida (Ene–Nov)</div>
         <div class="kpi-val" style="font-size:1.35rem; color:var(--blue)">${fmt(totalVOL)}</div>
         <div class="kpi-sub" style="font-size:.54rem">${Math.round(totalVOL / totalGen * 100)} % del portafolio total</div>
       </div>
@@ -139,7 +139,7 @@ function renderVentas() {
 
     <div class="panel" style="padding:5px 14px">
       <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:2px">
-        <h3 style="margin:0; border:none; padding:0; font-size:.76rem">${icon('bar-chart-3')} Pólizas vendidas vs. meta (Ene–Oct 2026)</h3>
+        <h3 style="margin:0; border:none; padding:0; font-size:.76rem">${icon('bar-chart-3')} Pólizas vendidas vs. meta (Ene–Nov 2026)</h3>
         <div class="vtas-tabs" style="display:flex; gap:6px">
           <button class="vtas-tab active" data-tab="vanti" onclick="vtasTab('vanti')" style="padding:3px 10px; font-size:.64rem">Vanti</button>
           <button class="vtas-tab" data-tab="xuma" onclick="vtasTab('xuma')" style="padding:3px 10px; font-size:.64rem">Xuma</button>
@@ -166,7 +166,7 @@ function renderVentas() {
             <tbody>
               ${meses.map((m, i) => `
                 <tr>
-                  <td style="padding:1.5px 6px"><strong>${m}${i === 9 ? '*' : ''}</strong></td>
+                  <td style="padding:1.5px 6px"><strong>${m}${i === meses.length - 1 ? '*' : ''}</strong></td>
                   <td class="r" style="padding:1.5px 6px">${asesores[i] != null ? asesores[i] : 'pend.'}</td>
                   <td class="r" style="border-left:2px solid var(--gray2); padding:1.5px 6px">${fmt(cp[i])}</td>
                   <td class="r" style="padding:1.5px 6px">${metaCell(DATA.metaVantiCPEneOct[i])}</td>
@@ -179,7 +179,7 @@ function renderVentas() {
                   <td class="r" style="padding:1.5px 6px">${cumplCell(gen[i], DATA.metaVantiEneOct[i])}</td>
                 </tr>`).join('')}
               <tr class="total">
-                <td style="padding:2px 6px">Total Ene–Oct</td>
+                <td style="padding:2px 6px">Total Ene–Nov</td>
                 <td class="r" style="padding:2px 6px">${promAsesores}</td>
                 <td class="r" style="border-left:2px solid var(--gray2); padding:2px 6px">${fmt(totalCP)}</td>
                 <td class="r" style="padding:2px 6px">${fmt(Math.round(totalMetaVantiCP))}</td>
@@ -216,7 +216,7 @@ function renderVentas() {
             <tbody>
               ${meses.map((m, i) => `
                 <tr>
-                  <td style="padding:1.5px 6px"><strong>${m}${i === 9 ? '*' : ''}</strong></td>
+                  <td style="padding:1.5px 6px"><strong>${m}${i === meses.length - 1 ? '*' : ''}</strong></td>
                   <td class="r" style="padding:1.5px 6px">${asesores[i] != null ? asesores[i] : 'pend.'}</td>
                   <td class="r" style="border-left:2px solid var(--gray2); padding:1.5px 6px">${fmt(cp[i])}</td>
                   <td class="r" style="padding:1.5px 6px">${metaCell(DATA.metaXumaCPEneOct[i])}</td>
@@ -229,7 +229,7 @@ function renderVentas() {
                   <td class="r" style="padding:1.5px 6px">${cumplCell(gen[i], DATA.metaXumaEneOct[i])}</td>
                 </tr>`).join('')}
               <tr class="total">
-                <td style="padding:2px 6px">Total Ene–Oct</td>
+                <td style="padding:2px 6px">Total Ene–Nov</td>
                 <td class="r" style="padding:2px 6px">${promAsesores}</td>
                 <td class="r" style="border-left:2px solid var(--gray2); padding:2px 6px">${fmt(totalCP)}</td>
                 <td class="r" style="padding:2px 6px">${fmt(totalMetaXumaCP)}</td>
@@ -252,7 +252,7 @@ function renderVentas() {
   vtasTab('vanti');
 }
 
-/* Gráfica de línea SVG mejorada — 10 meses Ene–Oct */
+/* Gráfica de línea SVG mejorada — 11 meses Ene–Nov */
 function svgLineChart(values, color, labelFmt, labels = DATA.mesesEneOct) {
   const W = 520, H = 76, padL = 16, padR = 16, padT = 16, padB = 14;
   const min = Math.min(...values), max = Math.max(...values);
@@ -305,11 +305,11 @@ function vtasRenderChart(tab) {
   area.innerHTML = `
     <div class="two-col" style="gap:10px">
       <div class="panel" style="padding:4px 12px">
-        <h3 style="margin-bottom:0; padding-bottom:1px; font-size:.7rem"><span style="display:inline-block; width:8px; height:8px; border-radius:2px; background:var(--teal); margin-right:5px"></span>Crecimiento Cuota Protegida (Ene–Oct)</h3>
+        <h3 style="margin-bottom:0; padding-bottom:1px; font-size:.7rem"><span style="display:inline-block; width:8px; height:8px; border-radius:2px; background:var(--teal); margin-right:5px"></span>Crecimiento Cuota Protegida (Ene–Nov)</h3>
         ${svgLineChart(cp, 'var(--teal)', v => fmt(v))}
       </div>
       <div class="panel" style="padding:4px 12px">
-        <h3 style="margin-bottom:0; padding-bottom:1px; font-size:.7rem"><span style="display:inline-block; width:8px; height:8px; border-radius:2px; background:var(--blue); margin-right:5px"></span>Crecimiento Combo Vida (Ene–Oct)</h3>
+        <h3 style="margin-bottom:0; padding-bottom:1px; font-size:.7rem"><span style="display:inline-block; width:8px; height:8px; border-radius:2px; background:var(--blue); margin-right:5px"></span>Crecimiento Combo Vida (Ene–Nov)</h3>
         ${svgLineChart(vol, 'var(--blue)', v => fmt(v))}
       </div>
     </div>
@@ -525,20 +525,20 @@ function basesRenderPane(name) {
     const gestionadosEneJun = restar(DATA.gestionados, 'gestionados');
     const contactadosEneJun = restar(DATA.contactados, 'contactados');
     const ms = DATA_OP_JUL_AGO.porCampana.Microseguro, msSep = DATA_OP_SEP.porCampana.Microseguro;
-    const mesesAll = [...DATA.meses, ...DATA_OP_JUL_AGO.meses, DATA_OP_SEP.mes, DATA_OP_OCT.mes];
+    const mesesAll = [...DATA.meses, ...DATA_OP_JUL_AGO.meses, DATA_OP_SEP.mes, DATA_OP_OCT.mes, DATA_OP_NOV.mes];
     const nOficial = DATA.meses.length;
     pane.innerHTML = buildFunnelHTML({
       mesesAll,
-      registrosAll: [...registrosEneJun, ...DATA_OP_JUL_AGO.registros.map((v, i) => v - ms.recibidos[i]), DATA_OP_SEP.registros - msSep.recibidos, DATA_OP_OCT.registros],
-      rechazadosAll: [...rechazadosEneJun, ...DATA_OP_JUL_AGO.rechazados, DATA_OP_SEP.rechazados, DATA_OP_OCT.rechazados], // Microseguro nunca aporta rechazo, nada que restar
-      aptosAll: [...aptosEneJun, ...DATA_OP_JUL_AGO.aptos.map((v, i) => v - ms.aptos[i]), DATA_OP_SEP.aptos - msSep.aptos, DATA_OP_OCT.aptos],
-      gestionadosAll: [...gestionadosEneJun, ...DATA_OP_JUL_AGO.gestionados.map((v, i) => v - ms.aptos[i]), DATA_OP_SEP.gestionados - msSep.aptos, DATA_OP_OCT.gestionados],
-      contactadosAll: [...contactadosEneJun, ...DATA_OP_JUL_AGO.contactados.map((v, i) => v - ms.contactados[i]), DATA_OP_SEP.contactados - msSep.contactados, DATA_OP_OCT.contactados],
-      ventasAll: [...DATA.ventasLiq, ...DATA_OP_JUL_AGO.ventasLiq, DATA_OP_SEP.ventasLiq, DATA_OP_OCT.ventasLiq], // ventasLiq ya es solo producto CP+VOL (acumulado), no necesita ajuste
+      registrosAll: [...registrosEneJun, ...DATA_OP_JUL_AGO.registros.map((v, i) => v - ms.recibidos[i]), DATA_OP_SEP.registros - msSep.recibidos, DATA_OP_OCT.registros, DATA_OP_NOV.registros],
+      rechazadosAll: [...rechazadosEneJun, ...DATA_OP_JUL_AGO.rechazados, DATA_OP_SEP.rechazados, DATA_OP_OCT.rechazados, DATA_OP_NOV.rechazados], // Microseguro nunca aporta rechazo, nada que restar
+      aptosAll: [...aptosEneJun, ...DATA_OP_JUL_AGO.aptos.map((v, i) => v - ms.aptos[i]), DATA_OP_SEP.aptos - msSep.aptos, DATA_OP_OCT.aptos, DATA_OP_NOV.aptos],
+      gestionadosAll: [...gestionadosEneJun, ...DATA_OP_JUL_AGO.gestionados.map((v, i) => v - ms.aptos[i]), DATA_OP_SEP.gestionados - msSep.aptos, DATA_OP_OCT.gestionados, DATA_OP_NOV.gestionados],
+      contactadosAll: [...contactadosEneJun, ...DATA_OP_JUL_AGO.contactados.map((v, i) => v - ms.contactados[i]), DATA_OP_SEP.contactados - msSep.contactados, DATA_OP_OCT.contactados, DATA_OP_NOV.contactados],
+      ventasAll: [...DATA.ventasLiq, ...DATA_OP_JUL_AGO.ventasLiq, DATA_OP_SEP.ventasLiq, DATA_OP_OCT.ventasLiq, DATA_OP_NOV.ventasLiq], // ventasLiq ya es solo producto CP+VOL (acumulado), no necesita ajuste
       opDesde: nOficial, ultimoEsOp: true,
-      rango: 'ene-oct', fuenteCorta: 'PBI REPORTE DISTRIBUIDORA (filtrado a 2026 real, sin Microseguro)',
-      notaVentas: 'Ene-oct liquidación oficial', totalLabel: 'Total Ene-Oct',
-      notaTabla: '(2S) = jul-sep con liquidación oficial; (op.*) = oct con recibidos/rechazados/aptos de captura operativa — la columna Ventas de octubre ya es liquidación oficial. Este embudo es Cuota Protegida + Combo Vida: Bienvenida CP (con Autogestión fusionada, mismo canal self-service de la misma base), CP Stock, Masiva Voluntarios y, en enero, "CP Clientes Satisf."/"Volunt. Cancelaciones" (campañas de una sola vez del mismo producto). Se excluye solo Microseguro, que es otro producto con su propia slide.',
+      rango: 'ene-nov', fuenteCorta: 'PBI REPORTE DISTRIBUIDORA / nuevo PBI unificado (filtrado a 2026 real, sin Microseguro)',
+      notaVentas: 'Ene-nov liquidación oficial', totalLabel: 'Total Ene-Nov',
+      notaTabla: '(2S) = jul-sep con liquidación oficial; (op.*) = oct-nov con recibidos/rechazados/aptos de captura operativa — la columna Ventas de oct-nov ya es liquidación oficial. Este embudo es Cuota Protegida + Combo Vida: Bienvenida CP (con Autogestión fusionada, mismo canal self-service de la misma base), CP Stock, Masiva Voluntarios y, en enero, "CP Clientes Satisf."/"Volunt. Cancelaciones" (campañas de una sola vez del mismo producto). Se excluye solo Microseguro, que es otro producto con su propia slide. Noviembre usa un PBI nuevo (mismo esquema, cache a corte 21-dic): recibidos/aptos verificados exactos reproduciendo octubre; contactados/ventasOp son aproximados (ver nota en DATA_OP_NOV).',
       notaOportunidad: '<strong>Oportunidad identificada:</strong> el <strong>72,5 %</strong> del descarte son registros enviados/recibidos anteriormente (<strong>42,2 %</strong>) y clientes con el producto ya activo (<strong>30,3 %</strong>).',
     });
   } else if (name === 'rsbs') {
@@ -643,11 +643,16 @@ function renderCampanas() {
   const totalVentasCampanas = todasFilas.reduce((a, r) => a + r.ventas, 0);
   const totalVentas = totalVentasCampanas;
 
+  // rechTotal se queda en ene-oct a propósito: alimenta el panel "Tipificación de rechazo", que
+  // sigue mostrando DESCARTE_MOTIVOS_TOTAL (desglose por motivo) sin extender a noviembre — eso
+  // requiere el mismo cruce manual por motivo que el resto de "Desempeño por Campaña" (pendiente,
+  // ver docs/PENDIENTES). aptTotal/gestTotal/contTotal/liqTotal sí llevan noviembre: alimentan la
+  // tabla "Tipificación de aptos por mes", que es puramente agregada (no depende de motivos).
   const rechTotal = DATA.rechazados.reduce((a, b) => a + b, 0) + DATA_OP_JUL_AGO.rechazados.reduce((a, b) => a + b, 0) + DATA_OP_SEP.rechazados + DATA_OP_OCT.rechazados;
-  const aptTotal = DATA.aptos.reduce((a, b) => a + b, 0) + DATA_OP_JUL_AGO.aptos.reduce((a, b) => a + b, 0) + DATA_OP_SEP.aptos + DATA_OP_OCT.aptos;
-  const gestTotal = DATA.gestionados.reduce((a, b) => a + b, 0) + DATA_OP_JUL_AGO.gestionados.reduce((a, b) => a + b, 0) + DATA_OP_SEP.gestionados + DATA_OP_OCT.gestionados;
-  const contTotal = DATA.contactados.reduce((a, b) => a + b, 0) + DATA_OP_JUL_AGO.contactados.reduce((a, b) => a + b, 0) + DATA_OP_SEP.contactados + DATA_OP_OCT.contactados;
-  const liqTotal = DATA.ventasLiq.reduce((a, b) => a + b, 0) + DATA_OP_JUL_AGO.ventasLiq.reduce((a, b) => a + b, 0) + DATA_OP_SEP.ventasLiq + DATA_OP_OCT.ventasLiq;
+  const aptTotal = DATA.aptos.reduce((a, b) => a + b, 0) + DATA_OP_JUL_AGO.aptos.reduce((a, b) => a + b, 0) + DATA_OP_SEP.aptos + DATA_OP_OCT.aptos + DATA_OP_NOV.aptos;
+  const gestTotal = DATA.gestionados.reduce((a, b) => a + b, 0) + DATA_OP_JUL_AGO.gestionados.reduce((a, b) => a + b, 0) + DATA_OP_SEP.gestionados + DATA_OP_OCT.gestionados + DATA_OP_NOV.gestionados;
+  const contTotal = DATA.contactados.reduce((a, b) => a + b, 0) + DATA_OP_JUL_AGO.contactados.reduce((a, b) => a + b, 0) + DATA_OP_SEP.contactados + DATA_OP_OCT.contactados + DATA_OP_NOV.contactados;
+  const liqTotal = DATA.ventasLiq.reduce((a, b) => a + b, 0) + DATA_OP_JUL_AGO.ventasLiq.reduce((a, b) => a + b, 0) + DATA_OP_SEP.ventasLiq + DATA_OP_OCT.ventasLiq + DATA_OP_NOV.ventasLiq;
 
   el.innerHTML = `
     <div style="height:100%; display:flex; flex-direction:column; min-height:0">
@@ -722,7 +727,7 @@ function renderCampanas() {
       </div>
 
       <div class="panel" style="padding:8px 14px; display:flex; flex-direction:column; min-height:0; overflow:hidden">
-        <h3 style="margin-bottom:3px; padding-bottom:2px; font-size:.68rem">${icon('bar-chart-3')} Tipificación de aptos por mes (ene-oct)</h3>
+        <h3 style="margin-bottom:3px; padding-bottom:2px; font-size:.68rem">${icon('bar-chart-3')} Tipificación de aptos por mes (ene-nov)</h3>
         <div class="tbl-wrap" style="margin-top:0; flex:1 1 0; min-height:0; overflow:hidden; display:flex">
           <table class="tbl-compact" style="font-size:.47rem; width:100%; height:100%">
             <thead><tr>
@@ -742,13 +747,14 @@ function renderCampanas() {
         const [bg, fg] = colors[type];
         return `<span style="display:inline-block;padding:0 4px;border-radius:6px;font-size:.42rem;font-weight:700;background:${bg};color:${fg}">${txt}</span>`;
       };
-        return [...DATA.meses, ...DATA_OP_JUL_AGO.meses, DATA_OP_SEP.mes, DATA_OP_OCT.mes].map((m, i) => {
+        return [...DATA.meses, ...DATA_OP_JUL_AGO.meses, DATA_OP_SEP.mes, DATA_OP_OCT.mes, DATA_OP_NOV.mes].map((m, i) => {
           const nOf = DATA.meses.length, nOp = DATA_OP_JUL_AGO.meses.length;
           let gest, ctto, apto, venta, parcial = false;
           if (i < nOf) { gest = DATA.gestionados[i]; ctto = DATA.contactados[i]; apto = DATA.aptos[i]; venta = DATA.ventasLiq[i]; }
           else if (i < nOf + nOp) { const j = i - nOf; gest = DATA_OP_JUL_AGO.gestionados[j]; ctto = DATA_OP_JUL_AGO.contactados[j]; apto = DATA_OP_JUL_AGO.aptos[j]; venta = DATA_OP_JUL_AGO.ventasLiq[j]; }
                 else if (i === nOf + nOp) { gest = DATA_OP_SEP.gestionados; ctto = DATA_OP_SEP.contactados; apto = DATA_OP_SEP.aptos; venta = DATA_OP_SEP.ventasLiq; parcial = !!DATA_OP_SEP.parcial; }
-          else { gest = DATA_OP_OCT.gestionados; ctto = DATA_OP_OCT.contactados; apto = DATA_OP_OCT.aptos; venta = DATA_OP_OCT.ventasLiq; parcial = !!DATA_OP_OCT.parcial; }
+          else if (i === nOf + nOp + 1) { gest = DATA_OP_OCT.gestionados; ctto = DATA_OP_OCT.contactados; apto = DATA_OP_OCT.aptos; venta = DATA_OP_OCT.ventasLiq; parcial = !!DATA_OP_OCT.parcial; }
+          else { gest = DATA_OP_NOV.gestionados; ctto = DATA_OP_NOV.contactados; apto = DATA_OP_NOV.aptos; venta = DATA_OP_NOV.ventasLiq; parcial = !!DATA_OP_NOV.parcial; }
           const pctGest = Math.round(gest / apto * 100);
           const pctCtto = Math.round(ctto / gest * 100);
           const pctConv = Math.round(venta / ctto * 100);
@@ -764,7 +770,7 @@ function renderCampanas() {
                 </tr>`;
         }).join('') + `
               <tr class="total" style="font-size:.46rem">
-                <td style="padding:0 4px">Total ene-oct</td>
+                <td style="padding:0 4px">Total ene-nov</td>
                 <td class="r" style="padding:0 4px">${fmt(aptTotal)}</td>
                 <td class="r" style="padding:0 4px">${fmt(gestTotal)}</td>
                 <td class="r" style="padding:0 4px">${miniBadge(Math.round(gestTotal / aptTotal * 100) + '%', 'g')}</td>
@@ -778,7 +784,7 @@ function renderCampanas() {
             </tbody >
           </table >
         </div >
-        <div style="font-size:.42rem; color:var(--gray3); margin-top:1px">Ene-oct con liquidación oficial de ventas; en oct, aptos/gestión/contacto siguen siendo captura operativa (sin desglose de rechazo previo).</div>
+        <div style="font-size:.42rem; color:var(--gray3); margin-top:1px">Ene-nov con liquidación oficial de ventas; en oct-nov, aptos/gestión/contacto siguen siendo captura operativa (sin desglose de rechazo previo).</div>
       </div >
     </div >
 
