@@ -143,6 +143,14 @@ function renderFormacion() {
   const lastMes = TRADICIONAL_DATA.visitas[lastIdx].mes;
   const totalVisitas = TRADICIONAL_DATA.visitas.reduce((s, v) => s + v.visitas, 0);
   const bestMonth = TRADICIONAL_DATA.visitas.reduce((best, curr) => curr.visitas > best.visitas ? curr : best, TRADICIONAL_DATA.visitas[0]);
+  const NOMBRE_MES = { Ene:'enero', Feb:'febrero', Mar:'marzo', Abr:'abril', May:'mayo', Jun:'junio', Jul:'julio', Ago:'agosto', Sep:'septiembre', Oct:'octubre', Nov:'noviembre', Dic:'diciembre' };
+  // "Segundo semestre" = jul-oct del alcance Ene-Oct de este deck (ver CLAUDE.md); si el
+  // alcance se amplía, ajustar este rango junto con el resto del deck.
+  const segundoSem = TRADICIONAL_DATA.visitas.filter(v => ['Jul','Ago','Sep','Oct'].includes(v.mes));
+  const segundoSemMin = Math.min(...segundoSem.map(v => v.visitas));
+  const segundoSemMax = Math.max(...segundoSem.map(v => v.visitas));
+  const penultimoMes = TRADICIONAL_DATA.visitas.find(v => v.mes === 'Sep');
+  const ultimoMes = TRADICIONAL_DATA.visitas.find(v => v.mes === 'Oct');
 
   const cobMeses = TRADICIONAL_DATA.cobertura.meses;
   const totFin = cobMeses.reduce((s, m) => s + m.financiaron, 0);
@@ -235,13 +243,13 @@ function renderFormacion() {
           }).join('')}
         </div>
         <div style="font-size:.56rem; color:var(--gray3); margin-top:6px; line-height:1.35; flex-shrink:0">
-          Tras el pico de marzo (148 visitas), el segundo semestre retomó ritmo alto con 81–98 visitas/mes (jul–oct).
+          Tras el pico de ${NOMBRE_MES[bestMonth.mes]} (${bestMonth.visitas} visitas), el segundo semestre retomó ritmo alto con ${segundoSemMin}–${segundoSemMax} visitas/mes (jul–oct).
         </div>
       </div>
     </div>
     <div class="alert alert-info" style="margin-top:0; margin-bottom:0; padding:10px 16px; border-left: 4px solid var(--teal); background: rgba(0,205,147,0.06); flex-shrink:0">
       <span class="ico">${icon('shield-check')}</span>
-      <span style="font-size:.68rem; line-height:1.4; color:var(--dark)"><strong>Logro del periodo:</strong> El canal Tradicional acumula <strong>${fmt(totalVisitas)} visitas de formación</strong> (${pctFormTotal.toFixed(0)} % sobre la base activa de financiadores, superando el 100 % en los 10 meses) y un repunte sostenido en el 2S (<strong>98 visitas en septiembre y 80 en octubre</strong>).</span>
+      <span style="font-size:.68rem; line-height:1.4; color:var(--dark)"><strong>Logro del periodo:</strong> El canal Tradicional acumula <strong>${fmt(totalVisitas)} visitas de formación</strong> (${pctFormTotal.toFixed(0)} % sobre la base activa de financiadores, superando el 100 % en los 10 meses) y un repunte sostenido en el 2S (<strong>${penultimoMes.visitas} visitas en ${NOMBRE_MES[penultimoMes.mes]} y ${ultimoMes.visitas} en ${NOMBRE_MES[ultimoMes.mes]}</strong>).</span>
     </div>
     </div>
   `;

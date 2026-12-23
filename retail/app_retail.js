@@ -506,25 +506,10 @@ function renderVentasRS() {
   `;
 }
 
-/* Respaldo interno del cálculo de visitas "Serdán" (150 visitas Ene-Oct, oculto en slide por diseño):
-   - Total: 150 (62 puras Retail+Tradicional, 55 sedes/roles internos no PDV, 27 cédulas activas en ambos canales, 6 sin clasificar)
-   - Atribución: 38 a Retail, 78 a Tradicional
-   - Desglose por tipo de punto: PDV físico 57 (38 %), Sede Serdán 40, Itinerante 34, Supervisión 13, Ofic. SAC 6. */
-const SERDAN_DETALLE_RESPALDO = {
-  total: 150, retail: 38, tradicional: 78,
-  tipos: [
-    { label: 'PDV físico', val: 57 }, { label: 'Sede Serdán', val: 40 },
-    { label: 'Itinerante', val: 34 }, { label: 'Supervisión', val: 13 }, { label: 'Ofic. SAC', val: 6 }
-  ]
-};
-
 function renderCobertura() {
   const el = document.getElementById('cobertura-body');
   if (!el) return;
 
-  // Cobertura móvil trimestral real (90 días, por cédula única en 02_Visitas_Formacion_11112026.xlsx)
-  // sobre la planta de gestores activos del mes (acotada a 0–100 %).
-  const UNICOS_90D_RETAIL = [74, 102, 129, 127, 123, 87, 68, 81, 89, 94];
   const cobVisitas = COBERTURA_PDV.map((d, i) => {
     const vis = RETAIL_DATA.visitas[i] ? RETAIL_DATA.visitas[i].visitas : d.visitas;
     const u90 = UNICOS_90D_RETAIL[i] || vis;
