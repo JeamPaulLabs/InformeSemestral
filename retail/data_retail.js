@@ -1,7 +1,6 @@
-// Archivo autogenerado por 27_actualizar_formacion_nov.py (refresca visitas de
-// formación a Ene-Nov 2026 con VISITAS DE FORMACION.xlsx corte 16-dic-2026;
-// ventas.cp/ventas.rs y COBERTURA_PDV preservados en Ene-Oct — no ha llegado
-// cierre 'Como vamos'/conciliación de noviembre).
+// Archivo autogenerado por actualizar/actualizar.py --stage formacion (refresca
+// visitas de formación a Ene-Nov 2026; ventas.cp/ventas.rs, COBERTURA_PDV
+// y los extras de abajo se preservan tal cual estén — esta etapa solo toca visitas/mapa).
 // Contiene la base de datos completa para la presentación del Canal Retail 2026.
 const RETAIL_DATA = {
   visitas: [
