@@ -974,7 +974,7 @@ function renderAsesores() {
   const el = document.getElementById('asesores-body');
   if (!el) return;
 
-  const mesesLiq = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct'];
+  const mesesLiq = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov'];
   const MENORES = new Set(['de','del','la','las','los','y']);
   const titleCase = s => s.toLowerCase().split(/\s+/).map((w, idx) => {
     if (!w) return '';
@@ -990,8 +990,9 @@ function renderAsesores() {
   const PLANTA = ASESORES
     .filter(a => !a.noPlanta)
     .sort((a, b) => totAsesor(b) - totAsesor(a));
-  const ACTIVOS = PLANTA.filter(a => totMes(a, 9) > 0);
-  const RETIRADOS = PLANTA.filter(a => totMes(a, 9) === 0);
+  const ultimoMesIdx = mesesLiq.length - 1;
+  const ACTIVOS = PLANTA.filter(a => totMes(a, ultimoMesIdx) > 0);
+  const RETIRADOS = PLANTA.filter(a => totMes(a, ultimoMesIdx) === 0);
   const OTROS = ASESORES.filter(a => a.noPlanta);
 
   // class="badge" CORREGIDO (2026-11-24): sin esa clase el generador de pptx no reconoce
@@ -1002,7 +1003,7 @@ function renderAsesores() {
 
   const filas = PLANTA.map((a, idx) => {
     const esTop = idx < 5;
-    const esRet = totMes(a, 9) === 0;
+    const esRet = totMes(a, ultimoMesIdx) === 0;
     const total = totAsesor(a);
     const cpTot = a.cp || 0;
     const pcvTot = a.pcv || 0;
@@ -1077,14 +1078,14 @@ function renderAsesores() {
     <div style="height:100%; display:flex; flex-direction:column; min-height:0">
     <div style="flex:1; min-height:0; overflow:hidden; display:flex">
       <div class="panel" style="flex:1; padding:6px 10px; display:flex; flex-direction:column; min-height:0; overflow:hidden">
-        <h3 style="margin-bottom:2px; padding-bottom:2px; font-size:.66rem">${icon('users')} Equipo comercial Televentas (${ACTIVOS.length} activos + ${RETIRADOS.length} retirados) · acumulado ene–oct por mes y producto</h3>
+        <h3 style="margin-bottom:2px; padding-bottom:2px; font-size:.66rem">${icon('users')} Equipo comercial Televentas (${ACTIVOS.length} activos + ${RETIRADOS.length} retirados) · acumulado ene–nov por mes y producto</h3>
         <div class="tbl-wrap" style="margin-top:0; flex:1; min-height:0; overflow-y:auto">
           <table class="tbl-compact" style="font-size:.54rem; height:100%; width:100%; table-layout:fixed">
             <colgroup>
               <col style="width:2.2%">
-              <col style="width:22.2%">
-              <col style="width:4.4%"><col style="width:4.4%"><col style="width:4.4%"><col style="width:4.4%"><col style="width:4.4%">
-              <col style="width:4.4%"><col style="width:4.4%"><col style="width:4.8%"><col style="width:4.8%"><col style="width:6.8%">
+              <col style="width:20.0%">
+              <col style="width:4.3%"><col style="width:4.3%"><col style="width:4.3%"><col style="width:4.3%"><col style="width:4.3%">
+              <col style="width:4.3%"><col style="width:4.3%"><col style="width:4.3%"><col style="width:4.3%"><col style="width:4.3%"><col style="width:4.3%">
               <col style="width:6.2%"><col style="width:5.8%"><col style="width:4.8%"><col style="width:4.6%"><col style="width:7.0%">
             </colgroup>
             <thead><tr>
@@ -1137,7 +1138,7 @@ function renderAsesores() {
       </div>`}
       <div class="alert alert-info" style="flex:1; margin:0; padding:6px 14px; display:flex; align-items:center">
         <span class="ico">${icon('trophy')}</span>
-        <span style="font-size:.62rem"><strong>Un equipo que rinde:</strong> la planta comercial creció de 15 a <strong>${ACTIVOS.length} asesores activos (+${Math.round((ACTIVOS.length-15)/15*100)} %)</strong> integrando las células de Rueda Seguro (<strong style="color:#0062a8">${fmt(totalRS)}</strong>) y Billetera Protegida (<strong style="color:#6d28d9">${fmt(totalBP)}</strong>). El top 5 concentra el <strong>${top5Pct} % del canal (${fmt(top5Total)} pólizas)</strong> sobre <strong>${fmt(totalEquipo)}</strong> ventas ene–oct.</span>
+        <span style="font-size:.62rem"><strong>Un equipo que rinde:</strong> la planta comercial creció de 15 a <strong>${ACTIVOS.length} asesores activos (+${Math.round((ACTIVOS.length-15)/15*100)} %)</strong> integrando las células de Rueda Seguro (<strong style="color:#0062a8">${fmt(totalRS)}</strong>) y Billetera Protegida (<strong style="color:#6d28d9">${fmt(totalBP)}</strong>). El top 5 concentra el <strong>${top5Pct} % del canal (${fmt(top5Total)} pólizas)</strong> sobre <strong>${fmt(totalEquipo)}</strong> ventas ene–nov.</span>
       </div>
     </div>
     </div>`;
