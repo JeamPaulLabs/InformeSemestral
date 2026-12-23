@@ -26,7 +26,7 @@
 import { chromium } from 'playwright';
 import PptxGenJS from 'pptxgenjs';
 import http from 'http'; import fs from 'fs'; import path from 'path';
-import { fileURLToPath } from 'url';
+import { fileURLToPath, pathToFileURL } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DASH_DIR = path.resolve(__dirname, '..');
@@ -43,29 +43,23 @@ const DECKS = {
     slides: [
       [0,'Portada',null],[1,'Cap. 1',null],
       [2,'Ventas',[['Vanti',"vtasTab('vanti')"],['Xuma',"vtasTab('xuma')"]]],
-      [3,'Bases',null],[4,'Campanas',null],[5,'Autogestion',null],
+      [3,'Bases',[['CP+VOL',"basesTab('cpvol')"],['Rueda SBS',"basesTab('rsbs')"],['Billetera',"basesTab('billetera')"]]],[4,'Campanas',null],[5,'Autogestion',null],
       [6,'D. Bienvenida',null],[7,'D. Stock',null],[8,'D. Masiva',null],
       [9,'D. Satisfechos',null],[10,'D. Microseguro',null],[11,'D. Cancelaciones',null],
       [12,'D. Seguro SBS',null],[13,'D. Billetera',null],
       [14,'Asesores',null],
-      [15,'Iniciativas',null],[16,'Evidencias',null],[17,'Capacitaciones',null],
-      [18,'Monitoreo',null],[19,'Cap. 2',null],
-      [20,'Contactab.',[['Mes',"contactabTab('mes')"],['Campana',"contactabTab('campana')"]]],
-      [21,'Telefonia',[['Resumen',"telefoniaTab('resumen')"],['Zonas',"telefoniaTab('zonas')"]]],
-      [22,'Proyeccion',[['Calculo',"proyeccionTab('calc')"],['Escenario',"proyeccionTab('escenario')"]]],
-      [23,'Estrategia',[['Iniciativas',"estrategiaTab('ini')"],['Cronograma',"estrategiaTab('cron')"],['KPIs',"estrategiaTab('kpi')"]]],
-      [24,'Cierre',null],
+      [15,'Iniciativas',null],[16,'Evidencias',null],[17,'Evidencias Ago-Oct',null],[18,'Capacitaciones',null],
     ],
   },
   tradicional: {
     dir: 'tradicional',
     out: 'INFORME_TRADICIONAL.pptx',
-    slides: [[0,'Formacion',null],[1,'Cobertura',null],[2,'Ventas',null]],
+    slides: [[0,'Formacion',null],[1,'Cobertura_CP',null],[2,'Cobertura_RS',null],[3,'Ventas_CP',null],[4,'Ventas_RS',null]],
   },
   retail: {
     dir: 'retail',
     out: 'INFORME_RETAIL.pptx',
-    slides: [[0,'Formacion',null],[1,'Cobertura',null],[2,'Ventas',null]],
+    slides: [[0,'Formacion',null],[1,'Cobertura',null],[2,'Ventas_CP',null],[3,'Ventas_RS',null]],
   },
   innovacion: {
     dir: 'innovacion',
@@ -123,6 +117,7 @@ async function extractText(page) {
     };
     const isBold = st => st.fontWeight === 'bold' || parseInt(st.fontWeight) >= 600;
     const isIcon = el => el.closest('.lucide-ico') || el.classList.contains('lucide-ico') || el.classList.contains('ico') || el.closest('svg');
+    const isPill = el => el.classList && (el.classList.contains('badge') || el.classList.contains('pend'));
     const hidden = st => st.display === 'none' || st.visibility === 'hidden' || parseFloat(st.opacity) === 0;
 
     /* Construye los runs de formato de un elemento: recorre sus nodos de
@@ -162,6 +157,8 @@ async function extractText(page) {
         if (node.nodeType === 3) { pushRun(node, st); return; }
         if (node.nodeType !== 1) return;
         if (skipTags.has(node.tagName.toUpperCase()) || isIcon(node)) return;
+        // Los badges/píldoras tienen fondo propio en el skeleton; se extraen aparte
+        if (node !== el && isPill(node)) return;
         const cst = window.getComputedStyle(node);
         if (hidden(cst)) return;
         for (const c of node.childNodes) walk(c, cst);
@@ -192,30 +189,25 @@ async function extractText(page) {
       // se descarta puntuación decorativa suelta.
       if (trimmed.length === 1 && /[·•—–\-|:;,.]/.test(trimmed)) return;
       const ep = vp(el); if (ep.w < 3 || ep.h < 3) return;
-      /* Celdas: caja horizontal de la celda (la alineación manda) pero
-         posición VERTICAL exacta del texto — así el número no se centra
-         sobre toda la celda pisando barras/decoraciones del esqueleto.
-         Resto: la caja es la unión exacta de los rects de texto, para no
-         pisar íconos del mismo contenedor. */
-      let p;
-      if (isCell) {
-        p = textRect ? { x: ep.x, y: textRect.y, w: ep.w, h: textRect.h } : ep;
-      } else {
-        p = textRect || ep;
-      }
-      const key = `${ep.x.toFixed(0)},${ep.y.toFixed(0)},${joined}`;
+      /* Usamos la unión exacta de los rects de texto (textRect) tanto para
+         celdas como para el resto de elementos: así el texto cae exactamente
+         en las coordenadas donde el navegador lo pintó, sin que el padding
+         de celdas angostas o los contenedores flex desplacen los valores. */
+      const p = textRect || ep;
+      const key = `${p.x.toFixed(0)},${p.y.toFixed(0)},${joined}`;
       if (seen.has(key)) return; seen.add(key);
+      const pill = isPill(el);
       results.push({
         runs: runs.map(({text, color, bold, fontSize}) => ({text, color, bold, fontSize})),
         text: joined,
         x: p.x, y: p.y, w: p.w, h: p.h,
         ex: ep.x, ey: ep.y, ew: ep.w, eh: ep.h,
-        exactBox: (!isCell && !!textRect),
+        exactBox: !!textRect,
         exactV: (isCell && !!textRect),
         fontSize: parseFloat(style.fontSize) || 10,
         color: style.color,
         bold: isBold(style),
-        textAlign: mapAlign(style.textAlign || 'left', style),
+        textAlign: pill ? 'center' : mapAlign(style.textAlign || 'left', style),
         lineHeight: parseFloat(style.lineHeight) || null,
         padL: parseFloat(style.paddingLeft) || 0,
         padR: parseFloat(style.paddingRight) || 0,
@@ -225,20 +217,23 @@ async function extractText(page) {
       });
     }
 
-    // 1) Celdas de tabla: un bloque por celda, con runs internos
+    // 1) Celdas de tabla: un bloque por celda, con runs internos (excepto badges que van aparte)
     active.querySelectorAll('td,th').forEach(cell => {
       const style = window.getComputedStyle(cell);
       if (hidden(style)) return;
       pushResult(cell, style, buildRuns(cell, style, false), true);
     });
 
-    // 2) Resto de elementos
+    // 2) Resto de elementos (incluyendo badges/píldoras dentro de celdas)
     active.querySelectorAll('*').forEach(el => {
       if (skipTags.has(el.tagName.toUpperCase()) || isIcon(el)) return;
-      if (el.closest('td,th')) return;
+      if (el.closest('td,th') && !isPill(el)) return;
       const style = window.getComputedStyle(el);
       if (hidden(style)) return;
-      const hasBlockChildren = el.querySelector('div, p, table, tr, td, th, ul, ol, li, h1, h2, h3, h4, h5, h6, section, article, nav, header, footer') !== null;
+      const isFlexOrGrid = (style.display.includes('flex') || style.display.includes('grid')) &&
+        Array.from(el.children).some(c => !skipTags.has(c.tagName.toUpperCase()) && !isIcon(c));
+      const hasBlockChildren = isFlexOrGrid ||
+        el.querySelector('div, p, table, tr, td, th, ul, ol, li, h1, h2, h3, h4, h5, h6, section, article, nav, header, footer, button') !== null;
       pushResult(el, style, buildRuns(el, style, hasBlockChildren), false);
     });
 
@@ -258,34 +253,42 @@ async function buildDeck(page, port, deckKey) {
 
   for (const [num, label, tabs] of deck.slides) {
     try {
-      await page.goto(`http://localhost:${port}/${deck.dir}/index.html?slide=${num}`, { waitUntil: 'load', timeout: 30000 });
-      await page.waitForTimeout(900);
+      const fileUrl = pathToFileURL(path.join(DASH_DIR, deck.dir, 'index.html')).href + `?slide=${num}`;
+      await page.goto(fileUrl, { waitUntil: 'load', timeout: 30000 });
+      await page.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; }' });
       await page.evaluate(() => {
         const s = document.getElementById('scaler');
-        if (s) { s.style.position = 'relative'; s.style.transform = 'scale(1)'; s.style.top = '0'; s.style.left = '0'; }
+        if (s) { s.style.position = 'relative'; s.style.transform = 'scale(1)'; s.style.top = '0'; s.style.left = '0'; s.style.opacity = '1'; }
         document.body.style.margin = '0'; document.body.style.overflow = 'hidden';
-        ['prev-btn','next-btn','home-btn','nav'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
+        ['prev-btn','next-btn','home-btn','nav','counter','progress'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
+        // Forzar barras CSS al ancho final sin depender de timers/transiciones
+        document.querySelectorAll('.bar-fill[data-w]').forEach(b => { b.style.width = b.dataset.w; });
       });
-      await page.waitForTimeout(100);
+      await page.waitForTimeout(250);
 
       const variants = tabs || [null];
       for (const variant of variants) {
         const slideLabel = label + (variant ? ' ' + variant[0] : '');
-        if (variant) { await page.evaluate(variant[1]); await page.waitForTimeout(300); }
+        if (variant) {
+          await page.evaluate(variant[1]);
+          await page.evaluate(() => {
+            document.querySelectorAll('.bar-fill[data-w]').forEach(b => { b.style.width = b.dataset.w; });
+          });
+          await page.waitForTimeout(150);
+        }
 
         const textData = await extractText(page);
 
-        // Dedup por contención sobre las cajas de los ELEMENTOS (los hijos
-        // siempre caen dentro de su contenedor aunque la caja de texto sea
-        // más ajustada): los bloques más largos reclaman su región.
+        // Dedup por contención sobre las cajas reales de texto (los runs
+        // inline quedan contenidos en el rect de texto de su contenedor):
         textData.sort((a, b) => b.text.length - a.text.length);
         const filtered = [], regions = [];
         for (const t of textData) {
           let contained = false;
           for (const [ux, uy, uw, uh] of regions) {
-            if (t.ex >= ux - 1 && t.ey >= uy - 1 && t.ex + t.ew <= ux + uw + 1 && t.ey + t.eh <= uy + uh + 1) { contained = true; break; }
+            if (t.x >= ux - 1 && t.y >= uy - 1 && t.x + t.w <= ux + uw + 1 && t.y + t.h <= uy + uh + 1) { contained = true; break; }
           }
-          if (!contained) { filtered.push(t); regions.push([t.ex, t.ey, t.ew, t.eh]); }
+          if (!contained) { filtered.push(t); regions.push([t.x, t.y, t.w, t.h]); }
         }
 
         // ── Screenshot SKELETON en alta definición (texto oculto) ──
@@ -310,16 +313,9 @@ async function buildDeck(page, port, deckKey) {
         if (fs.existsSync(ssPath)) slide.addImage({ path: ssPath, x: 0, y: 0, w: PPT_W, h: PPT_H });
 
         for (const t of filtered) {
-          if (t.w < 5 || t.h < 3) continue;
-          // Cajas exactas de texto: sin margen interno (el padding del
-          // contenedor ya quedó excluido del rect). Celdas con posición
-          // vertical exacta: solo padding horizontal. Resto: padding real.
+          if (t.w < 3 || t.h < 3) continue;
           const margin = t.exactBox ? 0
-            : t.exactV ? [0, t.padR * 0.75, 0, t.padL * 0.75]
             : [t.padT * 0.75, t.padR * 0.75, t.padB * 0.75, t.padL * 0.75];
-          // El ajuste fijo de -1,5px solo aplica a celdas SIN rect exacto
-          // (corría los encabezados respecto a las bandas azules del fondo)
-          const yAdj = (t.isCell && !t.exactV) ? Math.max(t.y * SY - 0.0156, 0) : t.y * SY;
           const runs = (t.runs && t.runs.length ? t.runs : [{ text: t.text, color: t.color, bold: t.bold, fontSize: t.fontSize }])
             .map(r => ({
               text: r.text,
@@ -330,20 +326,28 @@ async function buildDeck(page, port, deckKey) {
                 fontFace: FONT,
               },
             }));
-          // pequeño colchón horizontal: las métricas de fuente de PowerPoint
-          // no son idénticas a las del navegador y un ancho exacto forzaría
-          // saltos de línea prematuros. Se expande respetando la alineación.
-          const extraW = t.exactBox ? t.w * SX * 0.06 + 0.02 : t.w * SX * 0.03;
-          const xAdj = t.textAlign === 'right' ? t.x * SX - extraW
-                     : t.textAlign === 'center' ? t.x * SX - extraW / 2
+          // Distinguimos bloques de una sola línea vs. párrafos multilínea:
+          // los de una línea se anclan por su alineación horizontal y se centran
+          // verticalmente respecto al rect original para que nunca bajen ni se
+          // salgan de su celda o píldora de fondo.
+          const isSingleLine = t.h <= t.fontSize * 1.85;
+          const rawW = t.w * SX;
+          const padW = isSingleLine ? Math.max(rawW * 0.18 + 0.04, 0.25 - rawW, 0.02) : rawW * 0.06 + 0.02;
+          const finalW = Math.max(rawW + padW, 0.25);
+          const actualExtraW = finalW - rawW;
+          const xAdj = t.textAlign === 'right' ? t.x * SX - actualExtraW
+                     : t.textAlign === 'center' ? t.x * SX - actualExtraW / 2
                      : t.x * SX;
+          const rawH = t.h * SY;
+          const finalH = Math.max(rawH * 1.08, 0.14);
+          const yAdj = (t.isCell || isSingleLine) ? t.y * SY - (finalH - rawH) / 2 : t.y * SY;
           slide.addText(runs, {
-            x: Math.max(xAdj, 0), y: yAdj,
-            w: Math.max(t.w * SX + extraW, 0.3),
-            h: t.isCell ? t.h * SY : Math.max(t.h * SY * 1.03, 0.14),
+            x: Math.max(xAdj, 0), y: Math.max(yAdj, 0),
+            w: finalW,
+            h: finalH,
             align: t.textAlign,
-            margin, valign: t.isCell ? 'middle' : 'top',
-            wrap: true,
+            margin, valign: (t.isCell || isSingleLine) ? 'middle' : 'top',
+            wrap: !isSingleLine,
             paraSpaceAfter: 0, paraSpaceBefore: 0,
           });
         }
@@ -371,14 +375,13 @@ async function main() {
   const args = process.argv.slice(2).map(a => a.toLowerCase()).filter(a => DECKS[a]);
   const keys = args.length ? args : Object.keys(DECKS);
 
-  const server = await startServer(DASH_DIR); const port = server.address().port;
-  console.log(`Server: http://localhost:${port}  ·  HiDPI x${HIDPI}  ·  decks: ${keys.join(', ')}`);
+  console.log(`Modo file://  ·  HiDPI x${HIDPI}  ·  decks: ${keys.join(', ')}`);
   const browser = await chromium.launch({ headless: true });
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: HIDPI });
   const page = await ctx.newPage();
 
-  for (const k of keys) await buildDeck(page, port, k);
+  for (const k of keys) await buildDeck(page, 0, k);
 
-  await browser.close(); server.close();
+  await browser.close();
 }
 main().catch(e => { console.error(e); process.exit(1); });

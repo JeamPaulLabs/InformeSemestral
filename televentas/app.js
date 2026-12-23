@@ -10,7 +10,7 @@
 const NAV_LABELS = [
   'Portada', 'Cap. 1', 'Ventas', 'Bases', 'Campañas', 'Autogestión',
   'D. Bienvenida', 'D. Stock', 'D. Masiva', 'D. Satisfechos', 'D. Microseguro', 'D. Cancelaciones',
-  'D. Seguro SBS', 'D. Billetera', 'Asesores', 'Iniciativas', 'Evidencias', 'Capacitaciones', 'Monitoreo',
+  'D. Seguro SBS', 'D. Billetera', 'Asesores', 'Iniciativas', 'Evidencias', 'Evid. Ago-Oct', 'Capacitaciones', 'Monitoreo',
   'Cap. 2', 'Contactab.', 'Telefonía', 'Proyección', 'Estrategia', 'Cierre'
 ];
 
@@ -50,7 +50,7 @@ function pctBadge(pct) {
 /* ── RENDER FUNCTIONS ───────────────────────────────────────── */
 
 // Called from HTML once DOM ready
-window.renderSlides = function() {
+window.renderSlides = function () {
   renderVentas();
   renderBases();
   renderCampanas();
@@ -66,6 +66,7 @@ window.renderSlides = function() {
   renderAsesores();
   renderIniciativas();
   renderEvidencias();
+  renderEvidencias2();
   renderCapacitaciones();
   renderMonitoreo();
   renderContactab();
@@ -74,88 +75,124 @@ window.renderSlides = function() {
   renderEstrategia();
 };
 
-/* Slide: Ventas (resultados 1S) */
+/* Slide: Ventas (resultados ene-oct) */
 function renderVentas() {
   const el = document.getElementById('ventas-body');
   if (!el) return;
 
-  const liqVals   = DATA.ventasLiq.filter(v => v != null);
-  const totalLiq  = liqVals.reduce((a,b)=>a+b,0);
-  const totalMetaVanti = DATA.metaVanti.reduce((a,b)=>a+b,0);
-  const totalMetaXuma  = DATA.metaXuma.reduce((a,b)=>a+b,0);
+  const meses = DATA.mesesEneOct;
+  const asesores = DATA.asesoresEneOct;
+  const cp = DATA.ventasCPEneOct;
+  const vol = DATA.ventasVOLEneOct;
+  // Rueda Seguro SBS + Billetera Protegida (DATA.ventasOtrosEneOct) se reportan aparte, NO
+  // sumadas a "gen": esas 2 campañas ya tienen su propio embudo en Consolidado de Bases
+  // (pestañas Rueda SBS / Billetera) y su meta (metaVantiEneOct/metaXumaEneOct) nunca las
+  // incluyó — sumarlas aquí inflaba el cumplimiento y descuadraba el total contra Consolidado
+  // de Bases (22.712 vs 22.392). "gen" = CP + VOL únicamente, igual que Consolidado de Bases.
+  const gen = meses.map((_, i) => cp[i] + vol[i]);
+
+  const totalCP = cp.reduce((a, b) => a + b, 0);
+  const totalVOL = vol.reduce((a, b) => a + b, 0);
+  const totalGen = gen.reduce((a, b) => a + b, 0);
+
+  const totalMetaVantiCP = DATA.metaVantiCPEneOct.reduce((a, b) => a + b, 0);
+  const totalMetaVantiVOL = DATA.metaVantiVOLEneOct.reduce((a, b) => a + b, 0);
+  const totalMetaVanti = DATA.metaVantiEneOct.reduce((a, b) => a + b, 0);
+
+  const totalMetaXumaCP = DATA.metaXumaCPEneOct.reduce((a, b) => a + b, 0);
+  const totalMetaXumaVOL = DATA.metaXumaVOLEneOct.reduce((a, b) => a + b, 0);
+  const totalMetaXuma = DATA.metaXumaEneOct.reduce((a, b) => a + b, 0);
+
+  const asesoresValidos = asesores.filter(v => v != null);
+  const promAsesores = Math.round(asesoresValidos.reduce((a, b) => a + b, 0) / asesoresValidos.length);
+
+  // Jul-Oct no tiene meta oficial (METAS ENERO A JUNIO.xlsx no cubre el 2S) — se muestra
+  // "s/d" en vez de repetir el valor de junio como si fuera un objetivo real. Los totales
+  // de meta de arriba (totalMetaVantiCP, etc.) ya solo suman ene-jun porque null se trata
+  // como 0 en el reduce. Para que el Cumplimiento del total compare manzanas con manzanas,
+  // la venta también se limita a los meses que sí tienen meta (ene-jun).
+  const metaCell = v => v == null ? '<span style="color:var(--gray3)">s/d</span>' : fmt(Math.round(v));
+  const cumplCell = (venta, meta) => meta == null ? '<span style="color:var(--gray3)">s/d</span>' : pctBadge(Math.round(venta / meta * 100));
+  const sumConMeta = (arr, metaArr) => arr.reduce((a, b, i) => metaArr[i] != null ? a + b : a, 0);
+  const cpConMetaVanti = sumConMeta(cp, DATA.metaVantiCPEneOct);
+  const volConMetaVanti = sumConMeta(vol, DATA.metaVantiVOLEneOct);
+  const genConMetaVanti = sumConMeta(gen, DATA.metaVantiEneOct);
+  const cpConMetaXuma = sumConMeta(cp, DATA.metaXumaCPEneOct);
+  const volConMetaXuma = sumConMeta(vol, DATA.metaXumaVOLEneOct);
+  const genConMetaXuma = sumConMeta(gen, DATA.metaXumaEneOct);
 
   el.innerHTML = `
-    <div class="kpi-grid" style="gap:12px">
-      <div class="kpi-card" style="padding:10px 20px; border-left-color:var(--teal)">
-        <div class="kpi-label" style="font-size:.68rem">Pólizas liquidadas · Semestre completo</div>
-        <div class="kpi-val" style="font-size:2rem; color:var(--teal)">${fmt(totalLiq)}</div>
-        <div class="kpi-sub">Cifra oficial liquidación ene–jun</div>
+    <div class="kpi-grid" style="gap:10px; margin-bottom:4px">
+      <div class="kpi-card" style="padding:6px 16px; border-left-color:var(--teal)">
+        <div class="kpi-label" style="font-size:.62rem">Pólizas acumuladas · Ene–Oct</div>
+        <div class="kpi-val" style="font-size:1.55rem; color:var(--teal)">${fmt(totalGen)}</div>
+        <div class="kpi-sub" style="font-size:.54rem">Ene–Oct acumulado oficial (ALTA TRANSACCIONAL) · CP+VOL (sin Rueda SBS/Billetera, ver Consolidado de Bases)</div>
       </div>
-      <div class="kpi-card" style="padding:10px 20px">
-        <div class="kpi-label" style="font-size:.68rem">Cuota Protegida</div>
-        <div class="kpi-val" style="font-size:1.4rem; color:var(--teal)">${fmt(DATA.ventasCP.reduce((a,b)=>a+b,0))}</div>
-        <div class="kpi-sub">${Math.round(DATA.ventasCP.reduce((a,b)=>a+b,0)/totalLiq*100)} % del total</div>
+      <div class="kpi-card" style="padding:6px 16px">
+        <div class="kpi-label" style="font-size:.62rem">Cuota Protegida (Ene–Oct)</div>
+        <div class="kpi-val" style="font-size:1.35rem; color:var(--teal)">${fmt(totalCP)}</div>
+        <div class="kpi-sub" style="font-size:.54rem">${Math.round(totalCP / totalGen * 100)} % del portafolio total</div>
       </div>
-      <div class="kpi-card" style="padding:10px 20px">
-        <div class="kpi-label" style="font-size:.68rem">Combo Vida</div>
-        <div class="kpi-val" style="font-size:1.4rem; color:var(--blue)">${fmt(DATA.ventasVOL.reduce((a,b)=>a+b,0))}</div>
-        <div class="kpi-sub">${Math.round(DATA.ventasVOL.reduce((a,b)=>a+b,0)/totalLiq*100)} % del total</div>
+      <div class="kpi-card" style="padding:6px 16px">
+        <div class="kpi-label" style="font-size:.62rem">Combo Vida (Ene–Oct)</div>
+        <div class="kpi-val" style="font-size:1.35rem; color:var(--blue)">${fmt(totalVOL)}</div>
+        <div class="kpi-sub" style="font-size:.54rem">${Math.round(totalVOL / totalGen * 100)} % del portafolio total</div>
       </div>
     </div>
 
-    <div class="panel" style="padding:6px 16px">
-      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:3px">
-        <h3 style="margin:0; border:none; padding:0">${icon('bar-chart-3')} Pólizas vendidas vs. meta</h3>
+    <div class="panel" style="padding:5px 14px">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:2px">
+        <h3 style="margin:0; border:none; padding:0; font-size:.76rem">${icon('bar-chart-3')} Pólizas vendidas vs. meta (Ene–Oct 2026)</h3>
         <div class="vtas-tabs" style="display:flex; gap:6px">
-          <button class="vtas-tab active" data-tab="vanti" onclick="vtasTab('vanti')">Vanti</button>
-          <button class="vtas-tab" data-tab="xuma" onclick="vtasTab('xuma')">Xuma</button>
+          <button class="vtas-tab active" data-tab="vanti" onclick="vtasTab('vanti')" style="padding:3px 10px; font-size:.64rem">Vanti</button>
+          <button class="vtas-tab" data-tab="xuma" onclick="vtasTab('xuma')" style="padding:3px 10px; font-size:.64rem">Xuma</button>
         </div>
       </div>
 
       <div class="vtas-pane" id="vtas-pane-vanti">
         <div class="tbl-wrap" style="margin-top:0">
-          <table class="tbl-compact" style="font-size:.68rem">
+          <table class="tbl-compact" style="font-size:.6rem">
             <thead>
               <tr>
-                <th rowspan="2" style="vertical-align:bottom">Mes</th>
-                <th rowspan="2" class="r" style="vertical-align:bottom">Asesores</th>
-                <th colspan="3" style="text-align:center; border-left:2px solid var(--gray2)">Cuota Protegida (CP)</th>
-                <th colspan="3" style="text-align:center; border-left:2px solid var(--gray2)">Combo Vida (VOL)</th>
-                <th colspan="3" style="text-align:center; border-left:2px solid var(--gray2)">General</th>
+                <th rowspan="2" style="vertical-align:bottom; padding:2px 6px">Mes</th>
+                <th rowspan="2" class="r" style="vertical-align:bottom; padding:2px 6px">Asesores</th>
+                <th colspan="3" style="text-align:center; border-left:2px solid var(--gray2); padding:2px 6px">Cuota Protegida (CP)</th>
+                <th colspan="3" style="text-align:center; border-left:2px solid var(--gray2); padding:2px 6px">Combo Vida (VOL)</th>
+                <th colspan="3" style="text-align:center; border-left:2px solid var(--gray2); padding:2px 6px">General</th>
               </tr>
               <tr>
-                <th class="r" style="border-left:2px solid var(--gray2)">Venta</th><th class="r">Meta</th><th class="r">Cumplimiento</th>
-                <th class="r" style="border-left:2px solid var(--gray2)">Venta</th><th class="r">Meta</th><th class="r">Cumplimiento</th>
-                <th class="r" style="border-left:2px solid var(--gray2)">Venta</th><th class="r">Meta</th><th class="r">Cumplimiento</th>
+                <th class="r" style="border-left:2px solid var(--gray2); padding:2px 6px">Venta</th><th class="r" style="padding:2px 6px">Meta</th><th class="r" style="padding:2px 6px">Cumplimiento</th>
+                <th class="r" style="border-left:2px solid var(--gray2); padding:2px 6px">Venta</th><th class="r" style="padding:2px 6px">Meta</th><th class="r" style="padding:2px 6px">Cumplimiento</th>
+                <th class="r" style="border-left:2px solid var(--gray2); padding:2px 6px">Venta</th><th class="r" style="padding:2px 6px">Meta</th><th class="r" style="padding:2px 6px">Cumplimiento</th>
               </tr>
             </thead>
             <tbody>
-              ${DATA.meses.map((m,i) => `
+              ${meses.map((m, i) => `
                 <tr>
-                  <td><strong>${m}</strong></td>
-                  <td class="r">${DATA.asesores[i]}</td>
-                  <td class="r" style="border-left:2px solid var(--gray2)">${fmt(DATA.ventasCP[i])}</td>
-                  <td class="r">${fmt(DATA.metaVantiCP[i])}</td>
-                  <td class="r">${pctBadge(Math.round(DATA.ventasCP[i]/DATA.metaVantiCP[i]*100))}</td>
-                  <td class="r" style="border-left:2px solid var(--gray2)">${fmt(DATA.ventasVOL[i])}</td>
-                  <td class="r">${fmt(DATA.metaVantiVOL[i])}</td>
-                  <td class="r">${pctBadge(Math.round(DATA.ventasVOL[i]/DATA.metaVantiVOL[i]*100))}</td>
-                  <td class="r" style="border-left:2px solid var(--gray2)">${fmt(DATA.ventasCP[i]+DATA.ventasVOL[i])}</td>
-                  <td class="r">${fmt(DATA.metaVanti[i])}</td>
-                  <td class="r">${pctBadge(Math.round((DATA.ventasCP[i]+DATA.ventasVOL[i])/DATA.metaVanti[i]*100))}</td>
+                  <td style="padding:1.5px 6px"><strong>${m}${i === 9 ? '*' : ''}</strong></td>
+                  <td class="r" style="padding:1.5px 6px">${asesores[i] != null ? asesores[i] : 'pend.'}</td>
+                  <td class="r" style="border-left:2px solid var(--gray2); padding:1.5px 6px">${fmt(cp[i])}</td>
+                  <td class="r" style="padding:1.5px 6px">${metaCell(DATA.metaVantiCPEneOct[i])}</td>
+                  <td class="r" style="padding:1.5px 6px">${cumplCell(cp[i], DATA.metaVantiCPEneOct[i])}</td>
+                  <td class="r" style="border-left:2px solid var(--gray2); padding:1.5px 6px">${fmt(vol[i])}</td>
+                  <td class="r" style="padding:1.5px 6px">${metaCell(DATA.metaVantiVOLEneOct[i])}</td>
+                  <td class="r" style="padding:1.5px 6px">${cumplCell(vol[i], DATA.metaVantiVOLEneOct[i])}</td>
+                  <td class="r" style="border-left:2px solid var(--gray2); padding:1.5px 6px">${fmt(gen[i])}</td>
+                  <td class="r" style="padding:1.5px 6px">${metaCell(DATA.metaVantiEneOct[i])}</td>
+                  <td class="r" style="padding:1.5px 6px">${cumplCell(gen[i], DATA.metaVantiEneOct[i])}</td>
                 </tr>`).join('')}
               <tr class="total">
-                <td>Total</td>
-                <td class="r">${Math.round(DATA.asesores.reduce((a,b)=>a+b,0)/DATA.asesores.length)}</td>
-                <td class="r" style="border-left:2px solid var(--gray2)">${fmt(DATA.ventasCP.reduce((a,b)=>a+b,0))}</td>
-                <td class="r">${fmt(DATA.metaVantiCP.reduce((a,b)=>a+b,0))}</td>
-                <td class="r">${pctBadge(Math.round(DATA.ventasCP.reduce((a,b)=>a+b,0)/DATA.metaVantiCP.reduce((a,b)=>a+b,0)*100))}</td>
-                <td class="r" style="border-left:2px solid var(--gray2)">${fmt(DATA.ventasVOL.reduce((a,b)=>a+b,0))}</td>
-                <td class="r">${fmt(DATA.metaVantiVOL.reduce((a,b)=>a+b,0))}</td>
-                <td class="r">${pctBadge(Math.round(DATA.ventasVOL.reduce((a,b)=>a+b,0)/DATA.metaVantiVOL.reduce((a,b)=>a+b,0)*100))}</td>
-                <td class="r" style="border-left:2px solid var(--gray2)">${fmt(totalLiq)}</td>
-                <td class="r">${fmt(totalMetaVanti)}</td>
-                <td class="r">${pctBadge(Math.round(totalLiq/totalMetaVanti*100))}</td>
+                <td style="padding:2px 6px">Total Ene–Oct</td>
+                <td class="r" style="padding:2px 6px">${promAsesores}</td>
+                <td class="r" style="border-left:2px solid var(--gray2); padding:2px 6px">${fmt(totalCP)}</td>
+                <td class="r" style="padding:2px 6px">${fmt(Math.round(totalMetaVantiCP))}</td>
+                <td class="r" style="padding:2px 6px">${pctBadge(Math.round(cpConMetaVanti / totalMetaVantiCP * 100))}</td>
+                <td class="r" style="border-left:2px solid var(--gray2); padding:2px 6px">${fmt(totalVOL)}</td>
+                <td class="r" style="padding:2px 6px">${fmt(Math.round(totalMetaVantiVOL))}</td>
+                <td class="r" style="padding:2px 6px">${pctBadge(Math.round(volConMetaVanti / totalMetaVantiVOL * 100))}</td>
+                <td class="r" style="border-left:2px solid var(--gray2); padding:2px 6px">${fmt(totalGen)}</td>
+                <td class="r" style="padding:2px 6px">${fmt(Math.round(totalMetaVanti))}</td>
+                <td class="r" style="padding:2px 6px">${pctBadge(Math.round(genConMetaVanti / totalMetaVanti * 100))}</td>
               </tr>
             </tbody>
           </table>
@@ -164,87 +201,83 @@ function renderVentas() {
 
       <div class="vtas-pane" id="vtas-pane-xuma">
         <div class="tbl-wrap" style="margin-top:0">
-          <table class="tbl-compact" style="font-size:.68rem">
+          <table class="tbl-compact" style="font-size:.6rem">
             <thead>
               <tr>
-                <th rowspan="2" style="vertical-align:bottom">Mes</th>
-                <th rowspan="2" class="r" style="vertical-align:bottom">Asesores</th>
-                <th colspan="3" style="text-align:center; border-left:2px solid var(--gray2)">Cuota Protegida (CP)</th>
-                <th colspan="3" style="text-align:center; border-left:2px solid var(--gray2)">Combo Vida (VOL)</th>
-                <th colspan="3" style="text-align:center; border-left:2px solid var(--gray2)">General</th>
+                <th rowspan="2" style="vertical-align:bottom; padding:2px 6px">Mes</th>
+                <th rowspan="2" class="r" style="vertical-align:bottom; padding:2px 6px">Asesores</th>
+                <th colspan="3" style="text-align:center; border-left:2px solid var(--gray2); padding:2px 6px">Cuota Protegida (CP)</th>
+                <th colspan="3" style="text-align:center; border-left:2px solid var(--gray2); padding:2px 6px">Combo Vida (VOL)</th>
+                <th colspan="3" style="text-align:center; border-left:2px solid var(--gray2); padding:2px 6px">General</th>
               </tr>
               <tr>
-                <th class="r" style="border-left:2px solid var(--gray2)">Venta</th><th class="r">Meta</th><th class="r">Cumplimiento</th>
-                <th class="r" style="border-left:2px solid var(--gray2)">Venta</th><th class="r">Meta</th><th class="r">Cumplimiento</th>
-                <th class="r" style="border-left:2px solid var(--gray2)">Venta</th><th class="r">Meta</th><th class="r">Cumplimiento</th>
+                <th class="r" style="border-left:2px solid var(--gray2); padding:2px 6px">Venta</th><th class="r" style="padding:2px 6px">Meta</th><th class="r" style="padding:2px 6px">Cumplimiento</th>
+                <th class="r" style="border-left:2px solid var(--gray2); padding:2px 6px">Venta</th><th class="r" style="padding:2px 6px">Meta</th><th class="r" style="padding:2px 6px">Cumplimiento</th>
+                <th class="r" style="border-left:2px solid var(--gray2); padding:2px 6px">Venta</th><th class="r" style="padding:2px 6px">Meta</th><th class="r" style="padding:2px 6px">Cumplimiento</th>
               </tr>
             </thead>
             <tbody>
-              ${DATA.meses.map((m,i) => `
+              ${meses.map((m, i) => `
                 <tr>
-                  <td><strong>${m}</strong></td>
-                  <td class="r">${DATA.asesores[i]}</td>
-                  <td class="r" style="border-left:2px solid var(--gray2)">${fmt(DATA.ventasCP[i])}</td>
-                  <td class="r">${fmt(DATA.metaXumaCP[i])}</td>
-                  <td class="r">${pctBadge(Math.round(DATA.ventasCP[i]/DATA.metaXumaCP[i]*100))}</td>
-                  <td class="r" style="border-left:2px solid var(--gray2)">${fmt(DATA.ventasVOL[i])}</td>
-                  <td class="r">${fmt(DATA.metaXumaVOL[i])}</td>
-                  <td class="r">${pctBadge(Math.round(DATA.ventasVOL[i]/DATA.metaXumaVOL[i]*100))}</td>
-                  <td class="r" style="border-left:2px solid var(--gray2)">${fmt(DATA.ventasCP[i]+DATA.ventasVOL[i])}</td>
-                  <td class="r">${fmt(DATA.metaXuma[i])}</td>
-                  <td class="r">${pctBadge(Math.round((DATA.ventasCP[i]+DATA.ventasVOL[i])/DATA.metaXuma[i]*100))}</td>
+                  <td style="padding:1.5px 6px"><strong>${m}${i === 9 ? '*' : ''}</strong></td>
+                  <td class="r" style="padding:1.5px 6px">${asesores[i] != null ? asesores[i] : 'pend.'}</td>
+                  <td class="r" style="border-left:2px solid var(--gray2); padding:1.5px 6px">${fmt(cp[i])}</td>
+                  <td class="r" style="padding:1.5px 6px">${metaCell(DATA.metaXumaCPEneOct[i])}</td>
+                  <td class="r" style="padding:1.5px 6px">${cumplCell(cp[i], DATA.metaXumaCPEneOct[i])}</td>
+                  <td class="r" style="border-left:2px solid var(--gray2); padding:1.5px 6px">${fmt(vol[i])}</td>
+                  <td class="r" style="padding:1.5px 6px">${metaCell(DATA.metaXumaVOLEneOct[i])}</td>
+                  <td class="r" style="padding:1.5px 6px">${cumplCell(vol[i], DATA.metaXumaVOLEneOct[i])}</td>
+                  <td class="r" style="border-left:2px solid var(--gray2); padding:1.5px 6px">${fmt(gen[i])}</td>
+                  <td class="r" style="padding:1.5px 6px">${metaCell(DATA.metaXumaEneOct[i])}</td>
+                  <td class="r" style="padding:1.5px 6px">${cumplCell(gen[i], DATA.metaXumaEneOct[i])}</td>
                 </tr>`).join('')}
               <tr class="total">
-                <td>Total</td>
-                <td class="r">${Math.round(DATA.asesores.reduce((a,b)=>a+b,0)/DATA.asesores.length)}</td>
-                <td class="r" style="border-left:2px solid var(--gray2)">${fmt(DATA.ventasCP.reduce((a,b)=>a+b,0))}</td>
-                <td class="r">${fmt(DATA.metaXumaCP.reduce((a,b)=>a+b,0))}</td>
-                <td class="r">${pctBadge(Math.round(DATA.ventasCP.reduce((a,b)=>a+b,0)/DATA.metaXumaCP.reduce((a,b)=>a+b,0)*100))}</td>
-                <td class="r" style="border-left:2px solid var(--gray2)">${fmt(DATA.ventasVOL.reduce((a,b)=>a+b,0))}</td>
-                <td class="r">${fmt(DATA.metaXumaVOL.reduce((a,b)=>a+b,0))}</td>
-                <td class="r">${pctBadge(Math.round(DATA.ventasVOL.reduce((a,b)=>a+b,0)/DATA.metaXumaVOL.reduce((a,b)=>a+b,0)*100))}</td>
-                <td class="r" style="border-left:2px solid var(--gray2)">${fmt(totalLiq)}</td>
-                <td class="r">${fmt(totalMetaXuma)}</td>
-                <td class="r">${pctBadge(Math.round(totalLiq/totalMetaXuma*100))}</td>
+                <td style="padding:2px 6px">Total Ene–Oct</td>
+                <td class="r" style="padding:2px 6px">${promAsesores}</td>
+                <td class="r" style="border-left:2px solid var(--gray2); padding:2px 6px">${fmt(totalCP)}</td>
+                <td class="r" style="padding:2px 6px">${fmt(totalMetaXumaCP)}</td>
+                <td class="r" style="padding:2px 6px">${pctBadge(Math.round(cpConMetaXuma / totalMetaXumaCP * 100))}</td>
+                <td class="r" style="border-left:2px solid var(--gray2); padding:2px 6px">${fmt(totalVOL)}</td>
+                <td class="r" style="padding:2px 6px">${fmt(totalMetaXumaVOL)}</td>
+                <td class="r" style="padding:2px 6px">${pctBadge(Math.round(volConMetaXuma / totalMetaXumaVOL * 100))}</td>
+                <td class="r" style="border-left:2px solid var(--gray2); padding:2px 6px">${fmt(totalGen)}</td>
+                <td class="r" style="padding:2px 6px">${fmt(totalMetaXuma)}</td>
+                <td class="r" style="padding:2px 6px">${pctBadge(Math.round(genConMetaXuma / totalMetaXuma * 100))}</td>
               </tr>
             </tbody>
           </table>
         </div>
       </div>
 
-      <div id="vtas-chart-area" style="margin-top:6px"></div>
+      <div id="vtas-chart-area" style="margin-top:4px"></div>
     </div>`;
 
   vtasTab('vanti');
 }
 
-/* Gráfica de la derecha en Ventas: cambia según la pestaña activa.
-   Escala 1 = total real por mes; Vanti/Xuma = composición de la META
-   por producto (CP vs VOL) — no hay venta real desagregada por producto
-   hoy, solo el total (DATA.ventasLiq), por eso aquí se grafica meta. */
-/* Gráfica de línea SVG mejorada — más grande, con área sombreada */
-function svgLineChart(values, color, labelFmt) {
-  const W = 460, H = 100, padL = 10, padR = 10, padT = 20, padB = 18;
+/* Gráfica de línea SVG mejorada — 10 meses Ene–Oct */
+function svgLineChart(values, color, labelFmt, labels = DATA.mesesEneOct) {
+  const W = 520, H = 76, padL = 16, padR = 16, padT = 16, padB = 14;
   const min = Math.min(...values), max = Math.max(...values);
   const range = (max - min) || 1;
   const stepX = (W - padL - padR) / (values.length - 1);
   const yFor = v => H - padB - ((v - min) / range) * (H - padT - padB);
-  const points = values.map((v,i) => [padL + i*stepX, yFor(v)]);
-  const path = points.map((p,i) => (i===0?'M':'L') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
-  const areaPath = 'M' + points[0][0].toFixed(1) + ',' + (H - padB).toFixed(1) + ' ' + path + ' L' + points[points.length-1][0].toFixed(1) + ',' + (H - padB).toFixed(1) + ' Z';
-  const dots = points.map((p,i) => `
-    <circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" fill="${color}" />
-    <text x="${p[0].toFixed(1)}" y="${(p[1]-9).toFixed(1)}" font-size="10" fill="${color}" text-anchor="middle" font-weight="800">${labelFmt(values[i])}</text>
-    <text x="${p[0].toFixed(1)}" y="${H-3}" font-size="9" fill="var(--gray3)" text-anchor="middle" font-weight="600">${DATA.meses[i]}</text>`).join('');
+  const points = values.map((v, i) => [padL + i * stepX, yFor(v)]);
+  const path = points.map((p, i) => (i === 0 ? 'M' : 'L') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+  const areaPath = 'M' + points[0][0].toFixed(1) + ',' + (H - padB).toFixed(1) + ' ' + path + ' L' + points[points.length - 1][0].toFixed(1) + ',' + (H - padB).toFixed(1) + ' Z';
+  const dots = points.map((p, i) => `
+    <circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3" fill="${color}" />
+    <text x="${p[0].toFixed(1)}" y="${(p[1] - 6).toFixed(1)}" font-size="8.5" fill="${color}" text-anchor="middle" font-weight="800">${labelFmt(values[i])}</text>
+    <text x="${p[0].toFixed(1)}" y="${H - 2}" font-size="8" fill="var(--gray3)" text-anchor="middle" font-weight="600">${labels[i]}</text>`).join('');
   return `<svg width="100%" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" style="display:block">
     <defs>
-      <linearGradient id="grad-${color.replace(/\W/g,'')}" x1="0" y1="0" x2="0" y2="1">
+      <linearGradient id="grad-${color.replace(/\W/g, '')}" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0%" stop-color="${color}" stop-opacity=".2"/>
         <stop offset="100%" stop-color="${color}" stop-opacity=".02"/>
       </linearGradient>
     </defs>
-    <path d="${areaPath}" fill="url(#grad-${color.replace(/\W/g,'')})" />
-    <path d="${path}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+    <path d="${areaPath}" fill="url(#grad-${color.replace(/\W/g, '')})" />
+    <path d="${path}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
     ${dots}
   </svg>`;
 }
@@ -253,107 +286,105 @@ function vtasRenderChart(tab) {
   const area = document.getElementById('vtas-chart-area');
   if (!area) return;
 
-  const metaCP  = tab === 'vanti' ? DATA.metaVantiCP  : DATA.metaXumaCP;
-  const metaVOL = tab === 'vanti' ? DATA.metaVantiVOL : DATA.metaXumaVOL;
-  const cp  = DATA.ventasCP;
-  const vol = DATA.ventasVOL;
-  const totalCP  = cp.reduce((a,b)=>a+b,0);
-  const totalVOL = vol.reduce((a,b)=>a+b,0);
-  const totalMetaCP  = metaCP.reduce((a,b)=>a+b,0);
-  const totalMetaVOL = metaVOL.reduce((a,b)=>a+b,0);
-  const cumplCP  = Math.round(totalCP  / totalMetaCP  * 100);
-  const cumplVOL = Math.round(totalVOL / totalMetaVOL * 100);
+  const metaCP = tab === 'vanti' ? DATA.metaVantiCPEneOct : DATA.metaXumaCPEneOct;
+  const metaVOL = tab === 'vanti' ? DATA.metaVantiVOLEneOct : DATA.metaXumaVOLEneOct;
+  const cp = DATA.ventasCPEneOct;
+  const vol = DATA.ventasVOLEneOct;
+  const totalCP = cp.reduce((a, b) => a + b, 0);
+  const totalVOL = vol.reduce((a, b) => a + b, 0);
+  const totalMetaCP = metaCP.reduce((a, b) => a + b, 0);
+  const totalMetaVOL = metaVOL.reduce((a, b) => a + b, 0);
+  // Cumplimiento comparado solo contra los meses que sí tienen meta definida (jul-oct de
+  // Xuma no tiene meta — ver nota en data_televentas.js) para no comparar 10 meses de venta
+  // real contra 6 meses de meta.
+  const cpConMeta = cp.reduce((a, b, i) => metaCP[i] != null ? a + b : a, 0);
+  const volConMeta = vol.reduce((a, b, i) => metaVOL[i] != null ? a + b : a, 0);
+  const cumplCP = Math.round(cpConMeta / totalMetaCP * 100);
+  const cumplVOL = Math.round(volConMeta / totalMetaVOL * 100);
   const totalVentas = totalCP + totalVOL;
   const totalMetaGen = totalMetaCP + totalMetaVOL;
-  const cumplGen = Math.round(totalVentas / totalMetaGen * 100);
-  const mesesSobreMeta = DATA.meses.filter((_,i) => (cp[i]+vol[i]) >= (metaCP[i]+metaVOL[i])).length;
+  const cumplGen = Math.round((cpConMeta + volConMeta) / totalMetaGen * 100);
 
   area.innerHTML = `
-    <div class="two-col" style="gap:12px">
-      <div class="panel" style="padding:6px 14px">
-        <h3 style="margin-bottom:0; padding-bottom:2px; font-size:.78rem"><span style="display:inline-block; width:8px; height:8px; border-radius:2px; background:var(--teal); margin-right:5px"></span>Crecimiento Cuota Protegida</h3>
+    <div class="two-col" style="gap:10px">
+      <div class="panel" style="padding:4px 12px">
+        <h3 style="margin-bottom:0; padding-bottom:1px; font-size:.7rem"><span style="display:inline-block; width:8px; height:8px; border-radius:2px; background:var(--teal); margin-right:5px"></span>Crecimiento Cuota Protegida (Ene–Oct)</h3>
         ${svgLineChart(cp, 'var(--teal)', v => fmt(v))}
       </div>
-      <div class="panel" style="padding:6px 14px">
-        <h3 style="margin-bottom:0; padding-bottom:2px; font-size:.78rem"><span style="display:inline-block; width:8px; height:8px; border-radius:2px; background:var(--blue); margin-right:5px"></span>Crecimiento Combo Vida</h3>
+      <div class="panel" style="padding:4px 12px">
+        <h3 style="margin-bottom:0; padding-bottom:1px; font-size:.7rem"><span style="display:inline-block; width:8px; height:8px; border-radius:2px; background:var(--blue); margin-right:5px"></span>Crecimiento Combo Vida (Ene–Oct)</h3>
         ${svgLineChart(vol, 'var(--blue)', v => fmt(v))}
       </div>
     </div>
-    <div class="alert alert-info" style="margin-top:6px; padding:8px 16px">
-      <span class="ico">${icon(tab === 'vanti' ? 'trophy' : 'alert-triangle')}</span>
-      <span style="font-size:.82rem"><strong>${tab === 'vanti' ? 'Vanti' : 'Xuma'}:</strong>${tab === 'vanti'
-        ? ` Meta superada al <strong>${cumplGen} %</strong> — ${fmt(totalVentas)} pólizas vendidas vs ${fmt(totalMetaGen)} de meta. CP ${fmt(totalCP)} (${cumplCP} %) · VOL ${fmt(totalVOL)} (${cumplVOL} %).`
-        : ` GAAP del <strong>4 %</strong> frente a la meta general, equivalente a <strong>655 pólizas</strong> no emitidas en el semestre. Cumplimiento general ${cumplGen} % (CP ${cumplCP} % · VOL ${cumplVOL} %).`}</span>
+    <div class="alert alert-info" style="margin-top:4px; padding:5px 14px">
+      <span class="ico">${icon(tab === 'vanti' ? 'trophy' : 'trending-up')}</span>
+      <span style="font-size:.68rem"><strong>${tab === 'vanti' ? 'Vanti' : 'Xuma'}:</strong>${tab === 'vanti'
+      ? ` Meta superada al <strong>${cumplGen} %</strong> — <strong>${fmt(totalVentas)} pólizas</strong> acumuladas vs ${fmt(Math.round(totalMetaGen))} de presupuesto oficial 2026. CP ${fmt(totalCP)} (${cumplCP} %) · VOL ${fmt(totalVOL)} (${cumplVOL} %).`
+      : ` Cumplimiento del <strong>${cumplGen} %</strong> sobre meta ene-jun (única definida) — <strong>${fmt(totalVentas)} pólizas</strong> acumuladas ene-oct (CP ${fmt(totalCP)} · VOL ${fmt(totalVOL)}). *Meta Xuma jul-oct: sin definir.`}</span>
     </div>`;
 }
 
 function vtasTab(name) {
-  document.querySelectorAll('.vtas-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
-  document.querySelectorAll('.vtas-pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('#ventas-body .vtas-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  document.querySelectorAll('#ventas-body .vtas-pane').forEach(p => p.classList.remove('active'));
   document.getElementById(`vtas-pane-${name}`).classList.add('active');
   vtasRenderChart(name);
 }
 
-/* Slide: Consolidado de las Bases */
-function renderBases() {
-  const el = document.getElementById('bases-body');
-  if (!el) return;
-
-  /* Ene-Jun sale de DATA (tableros Manager Performance, cifra OFICIAL de
-     liquidación Martha). Jul-Ago es PROVISIONAL: DATA_OP_JUL_AGO, suma del
-     tablero operativo (Ilio) de las 5 campañas recurrentes — no hay
-     liquidación oficial de jul-ago todavía. Se combinan en un solo arreglo
-     para la tabla/embudo, marcando visualmente las columnas jul-ago como
-     operativas. Septiembre no entra (CP Stock/Masiva Voluntarios no tienen
-     ese mes en la fuente todavía). */
-  const mesesAll = [...DATA.meses, ...DATA_OP_JUL_AGO.meses];
-  const nOficial = DATA.meses.length;
-  const registrosAll = [...DATA.registros, ...DATA_OP_JUL_AGO.registros];
-  const rechazadosAll = [...DATA.rechazados, ...DATA_OP_JUL_AGO.rechazados];
-  const aptosAll = [...DATA.aptos, ...DATA_OP_JUL_AGO.aptos];
-  const pctRechazoAll = [...DATA.pctRechazo, ...DATA_OP_JUL_AGO.pctRechazo];
-  const gestionadosAll = [...DATA.gestionados, ...DATA_OP_JUL_AGO.gestionados];
-  const contactadosAll = [...DATA.contactados, ...DATA_OP_JUL_AGO.contactados];
-  const ventasAll = [...DATA.ventasLiq, ...DATA_OP_JUL_AGO.ventasLiq];
-
-  const totalRec  = registrosAll.reduce((a,b)=>a+b,0);
-  const totalRech = rechazadosAll.reduce((a,b)=>a+b,0);
-  const totalApt  = aptosAll.reduce((a,b)=>a+b,0);
-  const totalGest = gestionadosAll.reduce((a,b)=>a+b,0);
-  const totalCont = contactadosAll.reduce((a,b)=>a+b,0);
-  const totalLiq  = ventasAll.reduce((a,b)=>a+b,0);
-  const pctRechProm = Math.round(totalRech/totalRec*100);
+/* Construye el bloque de 2 columnas (tabla mensual + embudo) reutilizado por las 3 pestañas
+   de Consolidado de Bases. opts: { mesesAll, registrosAll, rechazadosAll, aptosAll,
+   gestionadosAll, contactadosAll, ventasAll, opDesde (índice desde el cual la fila se pinta
+   como "operativo", -1 si no aplica), pctDiluido (array bool, opcional), notaTabla,
+   notaOportunidad, ventasNota, totalLabel }. */
+function buildFunnelHTML(o) {
+  const { mesesAll, registrosAll, rechazadosAll, aptosAll, gestionadosAll, contactadosAll, ventasAll } = o;
+  // pctRechazoAll: usa el override si viene (p.ej. julio en cpvol, calculado solo sobre las
+  // campañas evaluadas, no sobre el total de recibidos — ver nota en basesRenderPane).
+  const pctRechazoAll = o.pctRechazoAll || registrosAll.map((r, i) => r > 0 ? rechazadosAll[i] / r * 100 : null);
+  const totalRec = registrosAll.reduce((a, b) => a + b, 0);
+  const totalRech = rechazadosAll.reduce((a, b) => a + b, 0);
+  const totalApt = aptosAll.reduce((a, b) => a + b, 0);
+  const totalGest = gestionadosAll.reduce((a, b) => a + b, 0);
+  const totalCont = contactadosAll.reduce((a, b) => a + b, 0);
+  const totalLiq = ventasAll.reduce((a, b) => a + b, 0);
+  const pctRechProm = Math.round(totalRech / totalRec * 100);
+  const pctDiluido = o.pctDiluido || mesesAll.map(() => false);
+  const opDesde = o.opDesde != null ? o.opDesde : -1;
+  // ventasAsterisco: marca meses donde la venta del acumulado difiere de lo que muestra el
+  // PBI operativo (p.ej. Billetera agosto: acumulado 0 vs PBI 22) — sin esto, un 0 en la tabla
+  // se ve como un error en vez de una cifra real pero distinta a la que el equipo esperaba ver.
+  const ventasAsterisco = o.ventasAsterisco || mesesAll.map(() => false);
 
   const funnel = [
-    { label: 'Registros recibidos', val: totalRec,  pct: null,                                nota: 'Base Vanti' },
-    { label: 'Aptos para gestión',  val: totalApt,  pct: Math.round(totalApt/totalRec*100),   nota: 'Tras depuración' },
-    { label: 'Gestionados',         val: totalGest, pct: Math.round(totalGest/totalApt*100),  nota: 'Registros marcados' },
-    { label: 'Contactados',         val: totalCont, pct: Math.round(totalCont/totalGest*100), nota: 'Contacto efectivo' },
-    { label: 'Ventas',              val: totalLiq,  pct: Math.round(totalLiq/totalCont*100),  nota: 'Liquidación ene-jun + operativo jul-ago' },
+    { label: 'Registros recibidos', val: totalRec, pct: null, nota: o.notaRecibidos || 'Base Vanti' },
+    { label: 'Aptos para gestión', val: totalApt, pct: Math.round(totalApt / totalRec * 100), nota: 'Tras depuración' },
+    { label: 'Gestionados', val: totalGest, pct: Math.round(totalGest / totalApt * 100), nota: 'Registros marcados' },
+    { label: 'Contactados', val: totalCont, pct: Math.round(totalCont / totalGest * 100), nota: 'Contacto efectivo' },
+    { label: 'Ventas', val: totalLiq, pct: Math.round(totalLiq / totalCont * 100), nota: o.notaVentas || 'Ventas' },
   ];
 
-  el.innerHTML = `
+  return `
     <div style="height:100%; display:flex; flex-direction:column; min-height:0">
-    <div class="kpi-grid" style="gap:10px; flex-shrink:0; margin-bottom:12px">
-      <div class="kpi-card" style="padding:6px 14px">
-        <div class="kpi-label">Registros recibidos (ene-ago)</div>
+    <div class="kpi-grid" style="gap:10px; flex-shrink:0; margin-bottom:5px">
+      <div class="kpi-card" style="padding:4px 12px">
+        <div class="kpi-label">Registros recibidos (${o.rango})</div>
         <div class="kpi-val">${fmt(totalRec)}</div>
-        <div class="kpi-sub">Ene-jun: Power BI oficial · jul-ago: tablero operativo</div>
+        <div class="kpi-sub">${o.fuenteCorta}</div>
       </div>
-      <div class="kpi-card warn" style="padding:6px 14px">
+      <div class="kpi-card warn" style="padding:4px 12px">
         <div class="kpi-label">Rechazo promedio</div>
         <div class="kpi-val">${pctRechProm} %</div>
-        <div class="kpi-sub">Solo ${100-pctRechProm} % apto para gestión</div>
+        <div class="kpi-sub">Solo ${100 - pctRechProm} % apto para gestión</div>
       </div>
-      <div class="kpi-card green" style="padding:6px 14px">
+      <div class="kpi-card green" style="padding:4px 12px">
         <div class="kpi-label">Aptos (gestionables)</div>
         <div class="kpi-val">${fmt(totalApt)}</div>
         <div class="kpi-sub">De ${fmt(totalRec)} recibidos</div>
       </div>
-      <div class="kpi-card green" style="padding:6px 14px">
-        <div class="kpi-label">Ventas ene-ago</div>
+      <div class="kpi-card green" style="padding:4px 12px">
+        <div class="kpi-label">Ventas ${o.rango}</div>
         <div class="kpi-val">${fmt(totalLiq)}</div>
-        <div class="kpi-sub">1 venta por cada ${Math.round(totalRec/totalLiq)} registros recibidos</div>
+        <div class="kpi-sub">1 venta por cada ${Math.round(totalRec / totalLiq)} registros recibidos</div>
       </div>
     </div>
 
@@ -361,7 +392,7 @@ function renderBases() {
       <div class="panel" style="padding:6px 14px; display:flex; flex-direction:column; min-height:0; overflow:hidden">
         <h3 style="margin-bottom:4px; padding-bottom:4px">${icon('calendar')} Volumen y calidad de base por mes</h3>
         <div class="tbl-wrap" style="margin-top:0; flex:1; min-height:0; overflow:hidden">
-          <table class="tbl-compact" style="font-size:.66rem; height:100%; width:100%">
+          <table class="tbl-compact" style="font-size:.59rem; height:100%; width:100%">
             <thead><tr>
               <th>Mes</th>
               <th class="r">Recibidos</th>
@@ -371,45 +402,44 @@ function renderBases() {
               <th class="r">Ventas</th>
             </tr></thead>
             <tbody>
-              ${mesesAll.map((m,i) => {
-                const p = pctRechazoAll[i];
-                const op = i >= nOficial;
-                return `<tr${op?' style="background:rgba(255,193,7,.06)"':''}>
-                  <td><strong>${m}</strong>${op?' <span style="font-size:.46rem;color:var(--warn);font-weight:700">(op.)</span>':''}</td>
-                  <td class="r">${fmt(registrosAll[i])}</td>
-                  <td class="r">${fmt(rechazadosAll[i])}</td>
-                  <td class="r">${badge(Math.round(p) + ' %', p>65?'r':p>50?'y':'g')}</td>
-                  <td class="r">${fmt(aptosAll[i])}</td>
-                  <td class="r"><strong>${fmt(ventasAll[i])}</strong></td>
+              ${mesesAll.map((m, i) => {
+    const p = pctRechazoAll[i];
+    const op = opDesde >= 0 && i >= opDesde;
+    const esUltimo = i === mesesAll.length - 1;
+    return `<tr${op ? ' style="background:rgba(255,193,7,.06)"' : ''}>
+                  <td style="padding:1px 6px"><strong>${m}</strong>${op ? ` <span style="font-size:.44rem;color:var(--warn);font-weight:700">(${esUltimo && o.ultimoEsOp ? 'op.*' : '2S'})</span>` : ''}</td>
+                  <td class="r" style="padding:1px 6px">${registrosAll[i] == null ? 'S/D' : fmt(registrosAll[i])}</td>
+                  <td class="r" style="padding:1px 6px">${rechazadosAll[i] == null ? 'S/D' : fmt(rechazadosAll[i])}</td>
+                  <td class="r" style="padding:1px 6px">${p == null ? badge('S/D', 'y') : pctDiluido[i] ? badge(Math.round(p) + ' %*', 'y') : badge(Math.round(p) + ' %', p > 65 ? 'r' : p > 50 ? 'y' : 'g')}</td>
+                  <td class="r" style="padding:1px 6px">${aptosAll[i] == null ? 'S/D' : fmt(aptosAll[i])}</td>
+                  <td class="r" style="padding:1px 6px"><strong>${fmt(ventasAll[i])}</strong>${ventasAsterisco[i] ? '<span style="color:var(--warn);font-weight:800">*</span>' : ''}</td>
                 </tr>`;
-              }).join('')}
+  }).join('')}
               <tr class="total">
-                <td>Total</td>
-                <td class="r">${fmt(totalRec)}</td>
-                <td class="r">${fmt(totalRech)}</td>
-                <td class="r">${Math.round(totalRech/totalRec*100)} %</td>
-                <td class="r">${fmt(totalApt)}</td>
-                <td class="r">${fmt(totalLiq)}</td>
+                <td style="padding:2px 6px">${o.totalLabel}</td>
+                <td class="r" style="padding:2px 6px">${fmt(totalRec)}</td>
+                <td class="r" style="padding:2px 6px">${fmt(totalRech)}</td>
+                <td class="r" style="padding:2px 6px">${Math.round(totalRech / totalRec * 100)} %</td>
+                <td class="r" style="padding:2px 6px">${fmt(totalApt)}</td>
+                <td class="r" style="padding:2px 6px">${fmt(totalLiq)}</td>
               </tr>
             </tbody>
           </table>
         </div>
-        <div style="font-size:.48rem; color:var(--gray3); margin-top:2px">(op.) = jul-ago, embudo (recibidos→aptos→gestión→contacto) del tablero operativo — las <strong>ventas ya son la cifra oficial de liquidación</strong> (llegó después). Recibidos de CP Stock/Masiva Voluntarios esos meses = aptos entregados (el dashboard nuevo no desglosa un "recibidos" previo al filtro para esas 2 campañas).</div>
+        <div style="font-size:.46rem; color:var(--gray3); margin-top:2px">${o.notaTabla}</div>
       </div>
 
       <div class="panel" style="padding:6px 14px; display:flex; flex-direction:column; min-height:0; overflow:hidden">
-        <h3 style="margin-bottom:4px; padding-bottom:4px">${icon('trending-down')} Embudo de la gestión · de la base a la venta (semestre)</h3>
+        <h3 style="margin-bottom:4px; padding-bottom:4px">${icon('trending-down')} Embudo de la gestión · de la base a la venta (${o.rango})</h3>
         <div style="display:flex; flex-direction:column; flex:1; margin-top:6px">
           ${(() => {
-            // Anchos visuales (escala raíz cuadrada con mínimo, para que la
-            // última etapa no desaparezca: 13.917 es el 1,5 % de 921.480).
-            const widths = [100, 64, 60, 40, 28, 20]; // top de cada etapa + bottom final
-            const colors = ['#120180', '#1d02b8', '#00CD93', '#2ed9a4', '#5AE280'];
-            const darkText = [false, false, true, true, true];
-            return funnel.map((f,i) => {
-              const wTop = widths[i], wBot = widths[i+1];
-              const clip = `polygon(${(100-wTop)/2}% 0, ${(100+wTop)/2}% 0, ${(100+wBot)/2}% 100%, ${(100-wBot)/2}% 100%)`;
-              return `
+      const widths = [100, 64, 60, 40, 28, 20];
+      const colors = ['#120180', '#1d02b8', '#00CD93', '#2ed9a4', '#5AE280'];
+      const darkText = [false, false, true, true, true];
+      return funnel.map((f, i) => {
+        const wTop = widths[i], wBot = widths[i + 1];
+        const clip = `polygon(${(100 - wTop) / 2}% 0, ${(100 + wTop) / 2}% 0, ${(100 + wBot) / 2}% 100%, ${(100 - wBot) / 2}% 100%)`;
+        return `
               <div style="display:grid; grid-template-columns: 1fr 200px 1fr; align-items:center; gap:10px; flex:1">
                 <div style="text-align:right">
                   <div style="font-size:.7rem; font-weight:800; color:var(--blue); line-height:1.15">${f.label}</div>
@@ -423,161 +453,281 @@ function renderBases() {
                   ${f.pct !== null ? `<strong style="color:var(--teal)">${f.pct} %</strong> del paso anterior` : '100 % · punto de partida'}
                 </div>
               </div>`;
-            }).join('');
-          })()}
+      }).join('');
+    })()}
         </div>
         <div style="font-size:.52rem; color:var(--gray3); margin-top:2px; text-align:center">Ancho del embudo en escala visual (no lineal) — los valores y porcentajes son los reales.</div>
       </div>
     </div>
 
-    <div class="alert alert-info" style="margin:10px 0 14px; padding:12px 18px; flex-shrink:0">
+    <div class="alert alert-info" style="margin:4px 0 4px; padding:6px 14px; flex-shrink:0">
       <span class="ico">${icon('zap')}</span>
-      <span style="font-size:.7rem"><strong>Oportunidad identificada :</strong> el <strong>78 %</strong> del descarte son, registros recibidos anteriormente y el <strong>49 %</strong> y clientes con el producto activo es el <strong>29 %</strong></span>
+      <span style="font-size:.68rem">${o.notaOportunidad}</span>
     </div>
     </div>`;
 }
 
-/* Slide: Campañas */
+/* Slide: Consolidado de las Bases (3 pestañas: Cuota Protegida+Combo Vida, Rueda Seguro SBS,
+   Billetera Protegida — cada una con su propio embudo, a pedido del usuario: son productos
+   nuevos con datos propios, no deben mezclarse ni sumarse al embudo principal). */
+function renderBases() {
+  const el = document.getElementById('bases-body');
+  if (!el) return;
+
+  el.innerHTML = `
+    <div style="height:100%; display:flex; flex-direction:column; min-height:0">
+    <div style="display:flex; gap:6px; margin-bottom:6px; flex-shrink:0">
+      <button class="vtas-tab active" data-tab="cpvol" onclick="basesTab('cpvol')" style="padding:4px 12px; font-size:.64rem">Cuota Protegida + Combo Vida</button>
+      <button class="vtas-tab" data-tab="rsbs" onclick="basesTab('rsbs')" style="padding:4px 12px; font-size:.64rem">Rueda Seguro SBS</button>
+      <button class="vtas-tab" data-tab="billetera" onclick="basesTab('billetera')" style="padding:4px 12px; font-size:.64rem">Billetera Protegida</button>
+    </div>
+    <div class="vtas-pane active" id="bases-pane-cpvol" style="flex:1; min-height:0"></div>
+    <div class="vtas-pane" id="bases-pane-rsbs" style="flex:1; min-height:0"></div>
+    <div class="vtas-pane" id="bases-pane-billetera" style="flex:1; min-height:0"></div>
+    </div>`;
+
+  basesRenderPane('cpvol');
+}
+
+function basesTab(name) {
+  document.querySelectorAll('#bases-body .vtas-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  document.querySelectorAll('#bases-body .vtas-pane').forEach(p => p.classList.remove('active'));
+  document.getElementById(`bases-pane-${name}`).classList.add('active');
+  basesRenderPane(name);
+}
+
+function basesRenderPane(name) {
+  const pane = document.getElementById(`bases-pane-${name}`);
+  if (!pane) return;
+
+  if (name === 'cpvol') {
+    /* Ene-Jun sale de DATA (tableros Manager Performance, cifra OFICIAL de liquidación
+       Martha). Jul-Sep: DATA_OP_JUL_AGO + DATA_OP_SEP. Oct: DATA_OP_OCT (avance operativo).
+       CORREGIDO (2026-11-24): julio ya NO necesita el ajuste de "% diluido" — se descubrió que
+       el 6,72 % original no era una dilución real: era contaminación de 2025 mezclada con 2026
+       en el PBI. Con el filtro correcto (periodo=2026 real), julio simplemente no tuvo CP
+       Stock ni Masiva Voluntarios ese mes (empezaron en agosto) — el %Rechazo de julio
+       (53,97 %) ya sale bien del cálculo normal recibidos/rechazados, sin casos especiales.
+       SEGUNDA CORRECCIÓN (2026-11-24, ajustada): esta pestaña es "Cuota Protegida + Combo
+       Vida" — incluye Bienvenida CP, Autogestión (fusionada dentro de Bienvenida en jul-oct),
+       CP Stock, Masiva Voluntarios y también "CP Clientes Satisf."/"Volunt. Cancelaciones"
+       (campañas de una sola vez en enero, pero SÍ son producto Cuota Protegida/Combo Vida, no
+       se excluyen). Lo único que NO pertenece aquí es Microseguro (producto distinto, con su
+       propia slide) — se resta solo eso (fuente: Manager_Performance_2026.md para ene-jun,
+       porCampana.Microseguro para jul-sep; octubre no tenía Microseguro, 0). */
+    const MICROSEGURO_ENE_JUN = {
+      registros: [1368, 1575, 1147, 1737, 1865, 1705],
+      aptos:     [1368, 1575, 1147, 1737, 1865, 1705], // sin rechazo (base fabricada desde Xuma)
+      gestionados: [1363, 1571, 1143, 1735, 1862, 1703],
+      contactados: [1198, 1339, 902, 868, 1616, 1477],
+    };
+    const restar = (arr, campo) => arr.map((v, i) => v - (MICROSEGURO_ENE_JUN[campo][i] || 0));
+    const registrosEneJun = restar(DATA.registros, 'registros');
+    const rechazadosEneJun = DATA.rechazados; // Microseguro nunca aporta rechazo, nada que restar
+    const aptosEneJun = restar(DATA.aptos, 'aptos');
+    const gestionadosEneJun = restar(DATA.gestionados, 'gestionados');
+    const contactadosEneJun = restar(DATA.contactados, 'contactados');
+    const ms = DATA_OP_JUL_AGO.porCampana.Microseguro, msSep = DATA_OP_SEP.porCampana.Microseguro;
+    const mesesAll = [...DATA.meses, ...DATA_OP_JUL_AGO.meses, DATA_OP_SEP.mes, DATA_OP_OCT.mes];
+    const nOficial = DATA.meses.length;
+    pane.innerHTML = buildFunnelHTML({
+      mesesAll,
+      registrosAll: [...registrosEneJun, ...DATA_OP_JUL_AGO.registros.map((v, i) => v - ms.recibidos[i]), DATA_OP_SEP.registros - msSep.recibidos, DATA_OP_OCT.registros],
+      rechazadosAll: [...rechazadosEneJun, ...DATA_OP_JUL_AGO.rechazados, DATA_OP_SEP.rechazados, DATA_OP_OCT.rechazados], // Microseguro nunca aporta rechazo, nada que restar
+      aptosAll: [...aptosEneJun, ...DATA_OP_JUL_AGO.aptos.map((v, i) => v - ms.aptos[i]), DATA_OP_SEP.aptos - msSep.aptos, DATA_OP_OCT.aptos],
+      gestionadosAll: [...gestionadosEneJun, ...DATA_OP_JUL_AGO.gestionados.map((v, i) => v - ms.aptos[i]), DATA_OP_SEP.gestionados - msSep.aptos, DATA_OP_OCT.gestionados],
+      contactadosAll: [...contactadosEneJun, ...DATA_OP_JUL_AGO.contactados.map((v, i) => v - ms.contactados[i]), DATA_OP_SEP.contactados - msSep.contactados, DATA_OP_OCT.contactados],
+      ventasAll: [...DATA.ventasLiq, ...DATA_OP_JUL_AGO.ventasLiq, DATA_OP_SEP.ventasLiq, DATA_OP_OCT.ventasLiq], // ventasLiq ya es solo producto CP+VOL (acumulado), no necesita ajuste
+      opDesde: nOficial, ultimoEsOp: true,
+      rango: 'ene-oct', fuenteCorta: 'PBI REPORTE DISTRIBUIDORA (filtrado a 2026 real, sin Microseguro)',
+      notaVentas: 'Ene-oct liquidación oficial', totalLabel: 'Total Ene-Oct',
+      notaTabla: '(2S) = jul-sep con liquidación oficial; (op.*) = oct con recibidos/rechazados/aptos de captura operativa — la columna Ventas de octubre ya es liquidación oficial. Este embudo es Cuota Protegida + Combo Vida: Bienvenida CP (con Autogestión fusionada, mismo canal self-service de la misma base), CP Stock, Masiva Voluntarios y, en enero, "CP Clientes Satisf."/"Volunt. Cancelaciones" (campañas de una sola vez del mismo producto). Se excluye solo Microseguro, que es otro producto con su propia slide.',
+      notaOportunidad: '<strong>Oportunidad identificada:</strong> el <strong>72,5 %</strong> del descarte son registros enviados/recibidos anteriormente (<strong>42,2 %</strong>) y clientes con el producto ya activo (<strong>30,3 %</strong>).',
+    });
+  } else if (name === 'rsbs') {
+    // Rueda Seguro SBS (2026-11-24): `DASHBOARD TMK VANTI 2026 SBS.pbix` ("Resumen de
+    // depuracion" + "Resumen x2"), combinando RUEDA SEGURO STOCK + BIENVENIDAS RUEDA SEGURO
+    // por mes — mismo detalle usado en renderDetalleRuedaSBS. gestionados = aptos: el PBI no
+    // trae un campo de "gestión" distinto de "apto" para esta campaña.
+    const mesesAll = ['Ago', 'Sep', 'Oct'];
+    const registrosAll = [26960, 5857, 10239];
+    const rechazadosAll = [14515, 3479, 8027];
+    const aptosAll = [12445, 2378, 2212];
+    const contactadosAll = [4457, 1708, 1427];
+    // Ventas del acumulado BASE ACUMULADA VENTA SEGUROS 2026.xlsx (no del PBI operativo,
+    // que daría 108/108/103) — las cantidades de venta deben salir siempre del acumulado.
+    const ventasAll = [39, 86, 133];
+    pane.innerHTML = buildFunnelHTML({
+      mesesAll, registrosAll, rechazadosAll, aptosAll,
+      gestionadosAll: aptosAll, contactadosAll, ventasAll,
+      rango: 'ago-oct', fuenteCorta: 'PBI SBS (embudo) · Acumulado (ventas)',
+      notaRecibidos: 'Base Vanti · seguro motociclistas', notaVentas: 'Ago-oct (acumulado)',
+      totalLabel: 'Total Ago-Oct',
+      notaTabla: 'Campaña nueva, arrancó en agosto. Recibidos/rechazados/aptos combinan dos bases reales del PBI: "RUEDA SEGURO STOCK" (un solo lote de 23.547 registros cargado una vez en agosto) + "BIENVENIDAS RUEDA SEGURO" (la cuota diaria, lotes pequeños todos los días). El Stock explica el 87 % del volumen y el 88 % del rechazo de agosto — ese mes se ve mal sobre todo por la purga única de stock, no por la operación diaria. Ventas: BASE ACUMULADA VENTA SEGUROS 2026.xlsx (39/86/133), no el PBI operativo (que da 108/108/103) — se prioriza el acumulado para la cifra de venta. La venta sí se logró separar por sub-base (cruce de contrato acumulado↔PBI): 35 ventas son de RS Stock y 223 de la cuota diaria — ver filas "RS Stock"/"RS Diaria" en Desempeño por Campaña.',
+      notaOportunidad: '<strong>Rechazo alto y creciente (54 % ago → 78 % oct):</strong> concentrado en registros ya recibidos (31 %) y exceso de edad &gt;60 años (30 %).',
+    });
+  } else {
+    // Billetera Protegida (2026-11-24): embudo (recibidos/rechazados/aptos/contactados) del
+    // `DASHBOARD TMK VANTI 2026 SBS.pbix` ("Resumen x2", TIPO BASE(CAMPAÑA)2=BILLETERA
+    // PROTEGIDA) para agosto y octubre. Septiembre: el PBI operativo no tiene tráfico de esta
+    // campaña ese mes (sin recibidos/aptos/contactados — se muestra "s/d"), pero el acumulado
+    // BASE ACUMULADA VENTA SEGUROS 2026.xlsx sí liquida 20 ventas en septiembre — se incluyen
+    // igual, como ventas sin embudo propio conocido. Ventas de ago/oct también ajustadas al
+    // acumulado (0 y 42), no al PBI operativo (que daría 22 y 77).
+    const mesesAll = ['Ago', 'Sep', 'Oct'];
+    const registrosAll = [4620, null, 16422];
+    const rechazadosAll = [0, null, 5299];
+    const aptosAll = [4620, null, 11123];
+    const contactadosAll = [2385, null, 4044];
+    const ventasAll = [0, 20, 42];
+    // Agosto marcado con * porque 0 ventas se ve como un error: el PBI operativo sí registra
+    // 22 ventas ese mes, pero el acumulado (ALTA TRANSACCIONAL) no liquida ninguna hasta
+    // septiembre — probablemente esas 22 quedaron pendientes de auditoría y se confirmaron
+    // después. Es un dato real, no un hueco.
+    const ventasAsterisco = [true, false, false];
+    pane.innerHTML = buildFunnelHTML({
+      mesesAll, registrosAll, rechazadosAll, aptosAll,
+      gestionadosAll: aptosAll, contactadosAll, ventasAll, ventasAsterisco,
+      rango: 'ago-oct', fuenteCorta: 'PBI SBS (embudo) · Acumulado (ventas)',
+      notaRecibidos: 'Base Vanti · billetera protegida', notaVentas: 'Ago-oct (acumulado)',
+      totalLabel: 'Total Ago-Oct',
+      notaTabla: 'Campaña nueva, arrancó en agosto. Septiembre: sin recibidos/aptos/contactados (el PBI operativo no tiene tráfico de esta campaña ese mes), pero el acumulado sí liquida 20 ventas — se muestran igual, sin embudo propio conocido. Ventas con * (ago) = el PBI operativo marca 22 ventas ese mes, pero el acumulado (ALTA TRANSACCIONAL) no liquida ninguna hasta septiembre — probablemente quedaron pendientes de auditoría; no es un hueco, es la cifra real del acumulado a este corte. Octubre sí ajustado (42, no 77 del PBI).',
+      notaOportunidad: '<strong>Octubre concentra el rechazo (5.299, 32 % de lo recibido ese mes):</strong> volumen mucho mayor que agosto, con margen de mejora en la depuración previa.',
+    });
+  }
+}
+
+/* Slide: Campañas — 100 % mutuamente excluyente: cada fila suma directo al Total sin duplicar Autogestión */
 function renderCampanas() {
   const el = document.getElementById('campanas-body');
   if (!el) return;
 
-  // reg/ventas = ene-ago (1S oficial + jul-ago operativo de DATA_OP_JUL_AGO.porCampana).
-  // contactab/convSC recalculados con contactados reales de jul-ago + un estimado del 1S
-  // (reg1S × contactab1S publicado, ya que el 1S no guardó el conteo crudo de contactados
-  // por campaña — ver nota histórica abajo). Microseguro no tiene fila propia (igual que
-  // antes), pero sí está en el total oficial/operativo de abajo.
-  // reg/ventas = ene-sep para Bienvenidas CP y Autogestión (únicas 2 con septiembre
-  // completo en la fuente, vía DATA_OP_SEP.porCampana); CP Stock y Masiva Voluntarios
-  // se quedan en ene-ago (no tienen septiembre todavía — ver nota al pie).
-  const op = DATA_OP_JUL_AGO.porCampana;
-  const opSep = DATA_OP_SEP.porCampana;
+  // Todas las campañas Zurich provienen directamente de PBI `Resumen_x2.parquet` (Año=2026, Ene-Oct)
+  // separando `BIENVENIDAS CUOTA PROTEGIDA` (vía asesor, 247.471 rec) y `Autogestión` (77.312 rec)
+  // de forma 100 % mutuamente excluyente (suma CP+VOL sin Microseguro = 1.250.756 rec / 465.211 aptos,
+  // igual exacto a Consolidado de Bases; con Microseguro = 1.264.252 rec / 478.707 aptos / 216.283 ctto).
+  // Ventas = BASE ACUMULADA VENTA SEGUROS 2026.xlsx (Televentas, ALTA TRANSACCIONAL: 22.392 Zurich + 320 SBS = 22.712).
   const detalleSemestre = [
-    { c: 'Bienvenidas CP',        reg1S: 44428,  ventas1S: 6912, contactab1S: 79, key: 'Bienvenidas CP',     perfil: 'g' },
-    { c: 'Autogestión',           reg1S: 4225,   ventas1S: 803,  contactab1S: 73, key: 'Autogestión',        perfil: 'g' },
-    { c: 'CP Stock',              reg1S: 158941, ventas1S: 2845, contactab1S: 52, key: 'CP Stock',           perfil: 'y' },
-    { c: 'Masiva Voluntarios',    reg1S: 119828, ventas1S: 324,  contactab1S: 19, key: 'Masiva Voluntarios', perfil: 'r' },
-    { c: 'CP Clientes Satisf.*',  reg: 35228,  ventas: 79,   contactab: '19 %', convSC: '1,2 %',  perfil: 'r' },
-    { c: 'Volunt. Cancelaciones*',reg: 1065,   ventas: 4,    contactab: '53 %', convSC: '0,7 %',  perfil: 'r' },
-  ].map(r => {
-    if (r.reg != null) return r;  // campañas de una sola vez, sin jul-ago (sin cambios)
-    const aptosJulAgo = op[r.key].aptos.reduce((a,b)=>a+b,0);
-    const ventasJulAgo = op[r.key].ventas.reduce((a,b)=>a+b,0);
-    const sep = opSep[r.key];
-    const aptosSep = sep ? sep.aptos : 0;
-    const ventasSep = sep ? sep.ventas : 0;
-    return { ...r, reg: r.reg1S + aptosJulAgo + aptosSep, ventas: r.ventas1S + ventasJulAgo + ventasSep, tieneSep: !!sep };
-  });
-  // contactados jul-ago y sep reales por campaña (de las mismas capturas, fila "Registros contactados")
-  const CONTACTADOS_JUL_AGO = {
-    'Bienvenidas CP': 5950+4692, 'Autogestión': 1440+1134, 'CP Stock': 5609+11089, 'Masiva Voluntarios': 4383+6309
-  };
-  const CONTACTADOS_SEP = { 'Bienvenidas CP': 6192, 'Autogestión': 2144 };
-  detalleSemestre.forEach(r => {
-    if (r.reg1S == null) return;
-    const contactados1S = Math.round(r.reg1S * r.contactab1S / 100);
-    const contactadosTotal = contactados1S + (CONTACTADOS_JUL_AGO[r.key] || 0) + (CONTACTADOS_SEP[r.key] || 0);
-    r.contactab = Math.round(contactadosTotal / r.reg * 100) + ' %';
-    r.convSC = (r.ventas / contactadosTotal * 100).toFixed(1).replace('.', ',') + ' %';
-  });
+    { c: 'Bienvenidas CP',        recibidos: 247471, reg: 70010,  contactados: 54998, ventas: 10977, perfil: 'g', rango: 'ene-oct' },
+    { c: 'Autogestión',           recibidos: 77312,  reg: 14327,  contactados: 9773,  ventas: 1974,  perfil: 'g', rango: 'ene-oct' },
+    { c: 'CP Stock',              recibidos: 492289, reg: 194818, contactados: 98199, ventas: 5343,  perfil: 'y', rango: 'ene-oct' },
+    { c: 'Masiva Voluntarios',    recibidos: 323762, reg: 149763, contactados: 35520, ventas: 1492,  perfil: 'r', rango: 'ene-oct' },
+    { c: 'CP Clientes Satisf.',   recibidos: 108659, reg: 35228,  contactados: 6536,  ventas: 197,   perfil: 'r', rango: 'ene' },
+    { c: 'Volunt. Cancelaciones', recibidos: 1263,   reg: 1065,   contactados: 564,   ventas: 8,     perfil: 'r', rango: 'ene' },
+    { c: 'Base Contingencia',     recibidos: 13496,  reg: 13496,  contactados: 10693, ventas: 2401,  perfil: 'y', rango: 'ene-oct' },
+  ].map(r => ({
+    ...r,
+    contactab: Math.round(r.contactados / r.reg * 100) + ' %',
+    convSC: (r.ventas / r.contactados * 100).toFixed(1).replace('.', ',') + ' %',
+  }));
+
+  const filasSBS = [
+    { c: 'RS Stock',            recibidos: 23547, reg: 10751, contactados: 3356, ventas: 35,  perfil: 'y', rango: 'ago (lote único)' },
+    { c: 'RS Diaria',           recibidos: 19509, reg: 6284,  contactados: 4236, ventas: 223, perfil: 'y', rango: 'ago-oct' },
+    { c: 'Billetera Protegida', recibidos: 21042, reg: 15743, contactados: 6429, ventas: 62,  perfil: 'r', rango: 'ago-oct' },
+  ].map(r => ({
+    ...r,
+    contactab: Math.round(r.contactados / r.reg * 100) + ' %',
+    convSC: (r.ventas / r.contactados * 100).toFixed(1).replace('.', ',') + ' %',
+  }));
 
   const miniBadge = (txt, type) => {
-    const colors = { g: ['rgba(0,205,147,.15)','#008060'], r: ['rgba(255,107,53,.15)','#c44a1a'], y: ['rgba(255,200,0,.2)','#8a6200'] };
+    const colors = { g: ['rgba(0,205,147,.15)', '#008060'], r: ['rgba(255,107,53,.15)', '#c44a1a'], y: ['rgba(255,200,0,.2)', '#8a6200'] };
     const [bg, fg] = colors[type];
     return `<span style="display:inline-block;padding:0 4px;border-radius:6px;font-size:.5rem;font-weight:700;background:${bg};color:${fg}">${txt}</span>`;
   };
-  const totalVentas = detalleSemestre.reduce((a, r) => a + r.ventas, 0);
-  // Campañas nuevas (ago-oct, sin precedente en ene-ago) — se muestran como filas aparte,
-  // con su propio período, no se suman al Total de arriba (son rangos de meses distintos).
-  const filasNuevas = CAMPANAS_NUEVAS_AGO_OCT;
 
-  const maxDescarte = Math.max(...DESCARTE_MOTIVOS.map(d=>d.pct));
-  const rechTotal = DATA.rechazados.reduce((a,b)=>a+b,0) + DATA_OP_JUL_AGO.rechazados.reduce((a,b)=>a+b,0) + DATA_OP_SEP.rechazados;
-  const aptTotal  = DATA.aptos.reduce((a,b)=>a+b,0) + DATA_OP_JUL_AGO.aptos.reduce((a,b)=>a+b,0) + DATA_OP_SEP.aptos;
-  const gestTotal = DATA.gestionados.reduce((a,b)=>a+b,0) + DATA_OP_JUL_AGO.gestionados.reduce((a,b)=>a+b,0) + DATA_OP_SEP.gestionados;
-  const contTotal = DATA.contactados.reduce((a,b)=>a+b,0) + DATA_OP_JUL_AGO.contactados.reduce((a,b)=>a+b,0) + DATA_OP_SEP.contactados;
-  const liqTotal  = DATA.ventasLiq.reduce((a,b)=>a+b,0) + DATA_OP_JUL_AGO.ventasLiq.reduce((a,b)=>a+b,0) + DATA_OP_SEP.ventasLiq;
+  const todasFilas = [...detalleSemestre, ...filasSBS];
+  const ventasZurich = detalleSemestre.reduce((a, r) => a + r.ventas, 0);
+  const ventasSBS = filasSBS.reduce((a, r) => a + r.ventas, 0);
+  const totalRecibidosCampanas = todasFilas.reduce((a, r) => a + r.recibidos, 0);
+  const totalRegCampanas = todasFilas.reduce((a, r) => a + r.reg, 0);
+  const totalContactadosCampanas = todasFilas.reduce((a, r) => a + r.contactados, 0);
+  const totalVentasCampanas = todasFilas.reduce((a, r) => a + r.ventas, 0);
+  const totalVentas = totalVentasCampanas;
+
+  const rechTotal = DATA.rechazados.reduce((a, b) => a + b, 0) + DATA_OP_JUL_AGO.rechazados.reduce((a, b) => a + b, 0) + DATA_OP_SEP.rechazados + DATA_OP_OCT.rechazados;
+  const aptTotal = DATA.aptos.reduce((a, b) => a + b, 0) + DATA_OP_JUL_AGO.aptos.reduce((a, b) => a + b, 0) + DATA_OP_SEP.aptos + DATA_OP_OCT.aptos;
+  const gestTotal = DATA.gestionados.reduce((a, b) => a + b, 0) + DATA_OP_JUL_AGO.gestionados.reduce((a, b) => a + b, 0) + DATA_OP_SEP.gestionados + DATA_OP_OCT.gestionados;
+  const contTotal = DATA.contactados.reduce((a, b) => a + b, 0) + DATA_OP_JUL_AGO.contactados.reduce((a, b) => a + b, 0) + DATA_OP_SEP.contactados + DATA_OP_OCT.contactados;
+  const liqTotal = DATA.ventasLiq.reduce((a, b) => a + b, 0) + DATA_OP_JUL_AGO.ventasLiq.reduce((a, b) => a + b, 0) + DATA_OP_SEP.ventasLiq + DATA_OP_OCT.ventasLiq;
 
   el.innerHTML = `
     <div style="height:100%; display:flex; flex-direction:column; min-height:0">
     <div class="kpi-grid" style="gap:8px; margin-bottom:5px; flex-shrink:0">
       <div class="kpi-card green" style="padding:3px 12px">
-        <div class="kpi-label" style="font-size:.58rem">Bienvenidas CP</div>
+        <div class="kpi-label" style="font-size:.58rem">Bienvenidas CP (vía asesor)</div>
         <div class="kpi-val" style="font-size:.8rem">${fmt(detalleSemestre[0].ventas)} <span style="font-size:.48rem;font-weight:500;color:var(--gray3)">ventas</span></div>
-        <div class="kpi-sub" style="font-size:.48rem">${fmt(Math.round(detalleSemestre[0].ventas/totalVentas*100))} % de las ventas por campaña ene-sep · ${detalleSemestre[0].convSC} de conversión</div>
+        <div class="kpi-sub" style="font-size:.48rem">${fmt(Math.round(detalleSemestre[0].ventas / totalVentas * 100))} % del canal ene-oct · ${detalleSemestre[0].convSC} de conversión (sin duplicar Autogestión)</div>
       </div>
       <div class="kpi-card green" style="padding:3px 12px">
         <div class="kpi-label" style="font-size:.58rem">Autogestión</div>
-        <div class="kpi-val" style="font-size:.8rem">${detalleSemestre[1].convSC}</div>
-        <div class="kpi-sub" style="font-size:.48rem">Conversión más alta del portafolio (ene-sep)</div>
+        <div class="kpi-val" style="font-size:.8rem">${detalleSemestre[1].convSC} <span style="font-size:.48rem;font-weight:500;color:var(--gray3)">(${fmt(detalleSemestre[1].ventas)} ventas)</span></div>
+        <div class="kpi-sub" style="font-size:.48rem">Conversión más alta de las bases recurrentes (ene-oct)</div>
       </div>
     </div>
 
     <div class="panel" style="padding:6px 14px; flex-shrink:0; margin-bottom:5px">
-      <h3 style="margin-bottom:3px; padding-bottom:2px; font-size:.68rem">${icon('target')} Rendimiento por campaña (ene-sep*)</h3>
+      <h3 style="margin-bottom:3px; padding-bottom:2px; font-size:.68rem">${icon('target')} Rendimiento por campaña</h3>
       <div class="tbl-wrap" style="margin-top:0">
         <table class="tbl-compact" style="font-size:.56rem; width:100%">
           <colgroup>
-            <col style="width:26%"><col style="width:16%"><col style="width:14%">
-            <col style="width:18%"><col style="width:26%">
+            <col style="width:24%"><col style="width:15%"><col style="width:14%"><col style="width:12%">
+            <col style="width:16%"><col style="width:19%">
           </colgroup>
           <thead><tr>
-            <th style="padding:1px 4px">Campaña</th><th class="r" style="padding:1px 4px">Base apta</th><th class="r" style="padding:1px 4px">Ventas</th>
+            <th style="padding:1px 4px">Campaña</th><th class="r" style="padding:1px 4px">Recibidos</th><th class="r" style="padding:1px 4px">Base apta</th><th class="r" style="padding:1px 4px">Ventas</th>
             <th class="r" style="padding:1px 4px">Contactab.</th><th class="r" style="padding:1px 4px">Conv./contacto</th>
           </tr></thead>
           <tbody>
-            ${detalleSemestre.map(r=>`
-              <tr>
-                <td style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px">${badge(r.c, r.perfil)}</td>
-                <td class="r" style="padding:0 4px">${fmt(r.reg)}</td>
-                <td class="r" style="padding:0 4px"><strong>${fmt(r.ventas)}</strong></td>
-                <td class="r" style="padding:0 4px">${miniBadge(r.contactab, r.perfil)}</td>
-                <td class="r" style="padding:0 4px">${miniBadge(r.convSC, r.perfil)}</td>
-              </tr>`).join('')}
-            ${filasNuevas.map(r=>`
-              <tr style="background:rgba(255,193,7,.07)">
-                <td style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px">${badge(r.c, r.perfil)} <span style="font-size:.42rem;color:var(--warn);font-weight:700">ago-oct</span></td>
+            ${todasFilas.map(r => `
+              <tr${r.rango !== 'ene-oct' ? ' style="background:rgba(255,193,7,.07)"' : ''}>
+                <td style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px">${badge(r.c, r.perfil)} <span style="font-size:.42rem;color:var(--gray3);font-weight:700">${r.rango}</span></td>
+                <td class="r" style="padding:0 4px">${fmt(r.recibidos)}</td>
                 <td class="r" style="padding:0 4px">${fmt(r.reg)}</td>
                 <td class="r" style="padding:0 4px"><strong>${fmt(r.ventas)}</strong></td>
                 <td class="r" style="padding:0 4px">${miniBadge(r.contactab, r.perfil)}</td>
                 <td class="r" style="padding:0 4px">${miniBadge(r.convSC, r.perfil)}</td>
               </tr>`).join('')}
             <tr class="total" style="font-size:.56rem">
-              <td style="padding:1px 4px">Total ene-sep</td><td class="r" style="padding:1px 4px">${fmt(aptTotal)}</td>
-              <td class="r" style="padding:1px 4px">${fmt(totalVentas)}</td>
-              <td class="r">${Math.round(contTotal/aptTotal*100)} %</td><td class="r">${(totalVentas/contTotal*100).toFixed(1).replace('.', ',')} %</td>
+              <td style="padding:1px 4px">Total <span style="font-size:.42rem;font-weight:500;color:var(--gray3)">(Zurich ${fmt(ventasZurich)} + SBS ${fmt(ventasSBS)})</span></td>
+              <td class="r" style="padding:1px 4px">${fmt(totalRecibidosCampanas)}</td>
+              <td class="r" style="padding:1px 4px">${fmt(totalRegCampanas)}</td>
+              <td class="r" style="padding:1px 4px">${fmt(totalVentasCampanas)}</td>
+              <td class="r">${Math.round(totalContactadosCampanas / totalRegCampanas * 100)} %</td>
+              <td class="r">${(totalVentasCampanas / totalContactadosCampanas * 100).toFixed(1).replace('.', ',')} %</td>
             </tr>
           </tbody>
         </table>
       </div>
-      <div style="font-size:.5rem; color:var(--gray3); margin-top:3px">* Campañas puntuales solo de enero (no recurrentes). Base apta = registros que quedaron tras la depuración; ene-jun es liquidación oficial. Jul-ago-sep: base apta/contactabilidad del tablero operativo, pero <strong>ventas ya es la cifra oficial de liquidación</strong>. Solo Bienvenidas CP y Autogestión llegan a septiembre (únicas 2 con ese mes en la fuente); CP Stock y Masiva Voluntarios se quedan en ene-ago. El total ene-sep (${fmt(aptTotal)}) incluye Microseguro aunque no tiene fila propia. Rueda Seguro SBS y Billetera Protegida son campañas nuevas con rango ago-oct — no se suman a este total.</div>
+      <div style="font-size:.5rem; color:var(--gray3); margin-top:3px">Todas las filas son <strong>100 % excluyentes y suman directo al Total</strong>: Bienvenidas CP (vía asesor, 247.471 rec / 70.010 aptos) y Autogestión (77.312 rec / 14.327 aptos) están separadas sin duplicar. Subtotal CP+VOL (6 primeras filas) = <strong>1.250.756 recibidos / 465.211 aptos</strong> (cuadra exacto con Consolidado de Bases). Con Base Contingencia (Microseguro 13.496 aptos, 2.097 ventas + 304 sin base = 2.401) suma <strong>1.264.252 rec / 478.707 aptos / 216.283 contactados / 22.392 ventas Zurich</strong> + <strong>320 SBS</strong> = <strong>22.712 ventas oficiales</strong> (BASE ACUMULADA 2026).</div>
     </div>
 
     <div class="two-col" style="gap:12px; flex:1; min-height:0; grid-template-rows:minmax(0,1fr); overflow:hidden">
       <div class="panel" style="padding:10px 14px; display:flex; flex-direction:column; min-height:0; overflow:hidden">
-        <h3 style="margin-bottom:4px; padding-bottom:3px; font-size:.68rem">${icon('filter')} Tipificación de rechazo <span style="font-weight:400;color:var(--gray3)">(ene-sep)</span></h3>
+        <h3 style="margin-bottom:4px; padding-bottom:3px; font-size:.68rem">${icon('ban')} Tipificación de rechazo <span style="font-weight:400;color:var(--gray3)">(ene-oct)</span></h3>
         <div style="display:flex; flex-direction:column; gap:5px; flex:1 1 0; min-height:0; justify-content:space-evenly">
           ${(() => {
-            const maxT = Math.max(...DESCARTE_MOTIVOS_TOTAL.map(d=>d.pct));
-            return DESCARTE_MOTIVOS_TOTAL.map(d => {
-              const w = Math.round(d.pct / maxT * 65) + 15;
-              return `<div style="display:flex; align-items:center; gap:5px">
+      const maxT = Math.max(...DESCARTE_MOTIVOS_TOTAL.map(d => d.pct));
+      return DESCARTE_MOTIVOS_TOTAL.map(d => {
+        const w = Math.round(d.pct / maxT * 65) + 15;
+        return `<div style="display:flex; align-items:center; gap:5px">
                 <span style="flex:0 0 150px; font-size:.56rem; color:var(--gray3); text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">${d.motivo}</span>
                 <div style="flex:1; height:10px; background:rgba(255,107,53,.12); border-radius:4px; overflow:hidden">
                   <div style="width:${w}%; height:100%; border-radius:4px; background:linear-gradient(90deg,var(--warn),#ff8c5a)"></div>
                 </div>
                 <span style="flex:0 0 34px; font-size:.56rem; font-weight:700; color:var(--blue); text-align:right">${d.pct}%</span>
               </div>`;
-            }).join('');
-          })()}
+      }).join('');
+    })()}
         </div>
-        <div style="font-size:.5rem; color:var(--gray3); margin-top:4px">${fmt(rechTotal)} registros descartados ene-sep en todo el canal. Metodología: canal completo de ene-jun (548.368, todas las campañas) + incremental real de jul-ago-sep (38.497) de Bienvenida CP + Autogestión. <strong>CP Stock, Masiva Voluntarios y Microseguro sí tuvieron rechazo en jul-ago-sep</strong>, pero el dashboard nuevo no lo tipifica por motivo para esas 3 campañas — por eso no suman aquí (el total de registros de esas 3 sí está contado en "Consolidado de las Bases", solo no con motivo). Categorías re-agrupadas a la misma taxonomía del 1S.</div>
+        <div style="font-size:.5rem; color:var(--gray3); margin-top:4px">${fmt(rechTotal)} registros descartados ene-oct en todo el canal — desglose completo por motivo sacado directo de la tabla "Resumen Depuracion" del PBI (campo de fecha real, sin mezcla de años). El <strong>72,5 %</strong> se concentra en dos causas: registros enviados/recibidos anteriormente (42,2 %) y clientes con producto ya activo (30,3 %).</div>
       </div>
 
-      <div class="panel" style="padding:10px 14px; display:flex; flex-direction:column; min-height:0; overflow:hidden">
-        <h3 style="margin-bottom:4px; padding-bottom:2px; font-size:.7rem">${icon('bar-chart-3')} Tipificación de aptos por mes</h3>
-        <div class="tbl-wrap" style="margin-top:0; flex:1 1 0; min-height:0; overflow:hidden">
-          <table class="tbl-compact" style="font-size:.5rem; width:100%">
+      <div class="panel" style="padding:8px 14px; display:flex; flex-direction:column; min-height:0; overflow:hidden">
+        <h3 style="margin-bottom:3px; padding-bottom:2px; font-size:.68rem">${icon('bar-chart-3')} Tipificación de aptos por mes (ene-oct)</h3>
+        <div class="tbl-wrap" style="margin-top:0; flex:1 1 0; min-height:0; overflow:hidden; display:flex">
+          <table class="tbl-compact" style="font-size:.47rem; width:100%; height:100%">
             <thead><tr>
               <th style="padding:0 4px">Mes</th>
               <th class="r" style="padding:0 4px">Aptos</th>
@@ -590,53 +740,55 @@ function renderCampanas() {
             </tr></thead>
             <tbody>
               ${(() => {
-                const miniBadge = (txt, type) => {
-                  const colors = { g: ['rgba(0,205,147,.15)','#008060'], r: ['rgba(255,107,53,.15)','#c44a1a'], y: ['rgba(255,200,0,.2)','#8a6200'] };
-                  const [bg, fg] = colors[type];
-                  return `<span style="display:inline-block;padding:0 4px;border-radius:6px;font-size:.44rem;font-weight:700;background:${bg};color:${fg}">${txt}</span>`;
-                };
-                return [...DATA.meses, ...DATA_OP_JUL_AGO.meses, DATA_OP_SEP.mes].map((m,i)=>{
-                const nOf = DATA.meses.length, nOp = DATA_OP_JUL_AGO.meses.length;
-                let gest, ctto, apto, venta, parcial = false;
-                if (i < nOf) { gest=DATA.gestionados[i]; ctto=DATA.contactados[i]; apto=DATA.aptos[i]; venta=DATA.ventasLiq[i]; }
-                else if (i < nOf+nOp) { const j=i-nOf; gest=DATA_OP_JUL_AGO.gestionados[j]; ctto=DATA_OP_JUL_AGO.contactados[j]; apto=DATA_OP_JUL_AGO.aptos[j]; venta=DATA_OP_JUL_AGO.ventasLiq[j]; }
-                else { gest=DATA_OP_SEP.gestionados; ctto=DATA_OP_SEP.contactados; apto=DATA_OP_SEP.aptos; venta=DATA_OP_SEP.ventasLiq; parcial=true; }
-                const pctGest = Math.round(gest/apto*100);
-                const pctCtto = Math.round(ctto/gest*100);
-                const pctConv = Math.round(venta/ctto*100);
-                return `<tr${parcial?' style="background:rgba(255,193,7,.07)"':''}>
-                  <td style="padding:0 4px"><strong>${m}</strong>${parcial?' <span style="font-size:.38rem;color:var(--warn);font-weight:700">parcial*</span>':''}</td>
+      const miniBadge = (txt, type) => {
+        const colors = { g: ['rgba(0,205,147,.15)', '#008060'], r: ['rgba(255,107,53,.15)', '#c44a1a'], y: ['rgba(255,200,0,.2)', '#8a6200'] };
+        const [bg, fg] = colors[type];
+        return `<span style="display:inline-block;padding:0 4px;border-radius:6px;font-size:.42rem;font-weight:700;background:${bg};color:${fg}">${txt}</span>`;
+      };
+        return [...DATA.meses, ...DATA_OP_JUL_AGO.meses, DATA_OP_SEP.mes, DATA_OP_OCT.mes].map((m, i) => {
+          const nOf = DATA.meses.length, nOp = DATA_OP_JUL_AGO.meses.length;
+          let gest, ctto, apto, venta, parcial = false;
+          if (i < nOf) { gest = DATA.gestionados[i]; ctto = DATA.contactados[i]; apto = DATA.aptos[i]; venta = DATA.ventasLiq[i]; }
+          else if (i < nOf + nOp) { const j = i - nOf; gest = DATA_OP_JUL_AGO.gestionados[j]; ctto = DATA_OP_JUL_AGO.contactados[j]; apto = DATA_OP_JUL_AGO.aptos[j]; venta = DATA_OP_JUL_AGO.ventasLiq[j]; }
+                else if (i === nOf + nOp) { gest = DATA_OP_SEP.gestionados; ctto = DATA_OP_SEP.contactados; apto = DATA_OP_SEP.aptos; venta = DATA_OP_SEP.ventasLiq; parcial = !!DATA_OP_SEP.parcial; }
+          else { gest = DATA_OP_OCT.gestionados; ctto = DATA_OP_OCT.contactados; apto = DATA_OP_OCT.aptos; venta = DATA_OP_OCT.ventasLiq; parcial = !!DATA_OP_OCT.parcial; }
+          const pctGest = Math.round(gest / apto * 100);
+          const pctCtto = Math.round(ctto / gest * 100);
+          const pctConv = Math.round(venta / ctto * 100);
+          return `<tr${parcial ? ' style="background:rgba(255,193,7,.07)"' : ''}>
+                  <td style="padding:0 4px"><strong>${m}</strong>${parcial ? ' <span style="font-size:.38rem;color:var(--warn);font-weight:700">op.*</span>' : ''}</td>
                   <td class="r" style="padding:0 4px">${fmt(apto)}</td>
                   <td class="r" style="padding:0 4px">${fmt(gest)}</td>
-                  <td class="r" style="padding:0 4px">${miniBadge(pctGest+'%', pctGest>=70?'g':'y')}</td>
+                  <td class="r" style="padding:0 4px">${miniBadge(pctGest + '%', pctGest >= 70 ? 'g' : 'y')}</td>
                   <td class="r" style="padding:0 4px">${fmt(ctto)}</td>
-                  <td class="r" style="padding:0 4px">${miniBadge(pctCtto+'%', pctCtto>=50?'g':'y')}</td>
+                  <td class="r" style="padding:0 4px">${miniBadge(pctCtto + '%', pctCtto >= 50 ? 'g' : 'y')}</td>
                   <td class="r" style="padding:0 4px;font-weight:700">${fmt(venta)}</td>
-                  <td class="r" style="padding:0 4px">${miniBadge(pctConv+'%', pctConv>=10?'g':pctConv>=7?'y':'r')}</td>
+                  <td class="r" style="padding:0 4px">${miniBadge(pctConv + '%', pctConv >= 10 ? 'g' : pctConv >= 7 ? 'y' : 'r')}</td>
                 </tr>`;
-                }).join('') + `
-              <tr class="total" style="font-size:.48rem">
-                <td style="padding:0 4px">Total ene-sep</td>
+        }).join('') + `
+              <tr class="total" style="font-size:.46rem">
+                <td style="padding:0 4px">Total ene-oct</td>
                 <td class="r" style="padding:0 4px">${fmt(aptTotal)}</td>
                 <td class="r" style="padding:0 4px">${fmt(gestTotal)}</td>
-                <td class="r" style="padding:0 4px">${miniBadge(Math.round(gestTotal/aptTotal*100)+'%', 'g')}</td>
+                <td class="r" style="padding:0 4px">${miniBadge(Math.round(gestTotal / aptTotal * 100) + '%', 'g')}</td>
                 <td class="r" style="padding:0 4px">${fmt(contTotal)}</td>
-                <td class="r" style="padding:0 4px">${miniBadge(Math.round(contTotal/gestTotal*100)+'%', 'y')}</td>
+                <td class="r" style="padding:0 4px">${miniBadge(Math.round(contTotal / gestTotal * 100) + '%', 'y')}</td>
                 <td class="r" style="padding:0 4px;font-weight:700">${fmt(liqTotal)}</td>
-                <td class="r" style="padding:0 4px">${miniBadge(Math.round(liqTotal/contTotal*100)+'%', 'y')}</td>
+                <td class="r" style="padding:0 4px">${miniBadge(Math.round(liqTotal / contTotal * 100) + '%', 'y')}</td>
               </tr>`;
-              })()}
-            </tbody>
-          </table>
-        </div>
-        <div style="font-size:.44rem; color:var(--gray3); margin-top:2px">Cada mes: aptos → gestión → contacto → ventas. *Septiembre parcial: solo Bienvenidas CP + Autogestión + Microseguro (CP Stock y Masiva Voluntarios no tienen setiembre en la fuente todavía) — el Total ene-sep ya lo incluye, con esa salvedad.</div>
-      </div>
-    </div>
+      })()
+    }
+            </tbody >
+          </table >
+        </div >
+        <div style="font-size:.42rem; color:var(--gray3); margin-top:1px">Ene-oct con liquidación oficial de ventas; en oct, aptos/gestión/contacto siguen siendo captura operativa (sin desglose de rechazo previo).</div>
+      </div >
+    </div >
 
-    <div class="alert alert-info" style="margin:8px 0 10px; padding:8px 16px; flex-shrink:0">
-      <span class="ico">${icon('lightbulb')}</span>
-      <span style="font-size:.66rem"><strong>¿Por qué la gestión no llega al 100 %?</strong> Junio (1S) cerró en <strong>97,9 %</strong>: la base no llegó a tiempo — ingresó sobre el cierre del mes y ~8.000 registros quedaron sin tiempo de marcación.</span>
-    </div>
+      <div class="alert alert-info" style="margin:6px 0 8px; padding:7px 16px; flex-shrink:0">
+        <span class="ico">${icon('lightbulb')}</span>
+        <span style="font-size:.66rem"><strong>¿Por qué la gestión no llega al 100 %?</strong> Junio (1S) cerró en <strong>97,9 %</strong>: la base no llegó a tiempo — ingresó sobre el cierre del mes y ~8.000 registros quedaron sin tiempo de marcación.</span>
+      </div>
     </div>`;
 }
 
@@ -645,7 +797,7 @@ function renderAutogestion() {
   const el = document.getElementById('autogestion-body');
   if (!el) return;
 
-  const MESES = ['Ene','Feb','Mar','Abr','May','Jun'];
+  const MESES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct'];
   const totalReg   = AUTOGESTION_MESES.reduce((a,b)=>a+b.registros,0);
   const totalRech  = AUTOGESTION_MESES.reduce((a,b)=>a+b.rechazo,0);
   const totalVentas = AUTOGESTION_MESES.reduce((a,b)=>a+b.ventas,0);
@@ -655,6 +807,11 @@ function renderAutogestion() {
   const efectProm  = totalVentas / totalContactados * 100;
   const maxVentas  = Math.max(...AUTOGESTION_MESES.map(m=>m.ventas));
   const multProm   = efectProm / (DATA.efectividad.reduce((a,b)=>a+b,0)/DATA.efectividad.length);
+  // Crecimiento ene→pico (2026-11-24): antes era un "+553%" fijo, calculado antes de sumar
+  // jul-oct al histórico. Se recalcula dinámico: enero (43 ventas) vs. el pico real del año
+  // (julio, 355 ventas) = +726 %. Si cambia AUTOGESTION_MESES, esto se recalcula solo.
+  const crecEnePico = Math.round((maxVentas - AUTOGESTION_MESES[0].ventas) / AUTOGESTION_MESES[0].ventas * 100);
+  const mesPico = AUTOGESTION_MESES.find(m => m.ventas === maxVentas).mes;
   const maxDescarte = Math.max(...AUTOGESTION_DESCARTES.map(d=>d.registros));
 
   /* Crecimiento intermensual */
@@ -666,12 +823,12 @@ function renderAutogestion() {
     <div style="height:100%; display:flex; flex-direction:column; min-height:0">
     <div class="kpi-grid" style="gap:8px; flex-shrink:0; margin-bottom:6px">
       <div class="kpi-card" style="padding:5px 12px">
-        <div class="kpi-label" style="font-size:.58rem">Registros (Ene-Sep)</div>
+        <div class="kpi-label" style="font-size:.58rem">Registros (Ene-Oct)</div>
         <div class="kpi-val" style="font-size:.85rem">${fmt(totalReg)}</div>
         <div class="kpi-sub" style="font-size:.5rem">Solicitudes de financiación autogestionada</div>
       </div>
       <div class="kpi-card green" style="padding:5px 12px">
-        <div class="kpi-label" style="font-size:.58rem">Ventas (Ene-Sep)</div>
+        <div class="kpi-label" style="font-size:.58rem">Ventas (Ene-Oct)</div>
         <div class="kpi-val" style="font-size:.85rem">${fmt(totalVentas)}</div>
         <div class="kpi-sub" style="font-size:.5rem">${fmtPct(efectProm)} sobre contactados</div>
       </div>
@@ -690,9 +847,9 @@ function renderAutogestion() {
     <div class="two-col" style="gap:10px; flex:1; min-height:0; grid-template-rows:minmax(0,1fr); overflow:hidden">
       <div class="panel" style="padding:8px 12px; display:flex; flex-direction:column; min-height:0; overflow:hidden">
 
-        <h3 style="margin-bottom:3px; padding-bottom:2px; font-size:.66rem">${icon('bar-chart-3')} Histórico mensual</h3>
+        <h3 style="margin-bottom:2px; padding-bottom:2px; font-size:.66rem">${icon('bar-chart-3')} Histórico mensual</h3>
         <div class="tbl-wrap" style="margin-top:0; flex:0 0 auto; min-height:0; overflow:hidden">
-          <table class="tbl-compact" style="width:100%; table-layout:fixed; font-size:.56rem">
+          <table class="tbl-compact" style="width:100%; table-layout:fixed; font-size:.55rem">
             <colgroup>
               <col style="width:13%"><col style="width:13%"><col style="width:11%"><col style="width:10%">
               <col style="width:11%"><col style="width:12%"><col style="width:14%"><col style="width:16%">
@@ -704,54 +861,55 @@ function renderAutogestion() {
             <tbody>
               ${AUTOGESTION_MESES.map(m => `
                 <tr>
-                  <td style="padding:1px 4px"><strong>${m.mes}</strong></td>
-                  <td class="r" style="font-size:.54rem;padding:1px 4px">${fmt(m.registros)}</td>
-                  <td class="r" style="font-size:.54rem;padding:1px 4px">${fmt(m.rechazo)}</td>
-                  <td class="r" style="font-size:.54rem;padding:1px 4px">${fmtPct(m.pctRechazo)}</td>
-                  <td class="r" style="font-size:.54rem;padding:1px 4px">${fmt(m.aptos)}</td>
-                  <td class="r" style="font-size:.54rem;font-weight:700;color:var(--teal);padding:1px 4px">${fmt(m.ventas)}</td>
-                  <td class="r" style="font-size:.54rem;padding:1px 4px">${fmtPct(m.contactab)}</td>
-                  <td class="r" style="font-size:.54rem;padding:1px 4px">${badge(fmtPct(m.efect), m.efect>=20?'g':'y')}</td>
+                  <td style="padding:0.5px 4px"><strong>${m.mes}</strong></td>
+                  <td class="r" style="font-size:.53rem;padding:0.5px 4px">${fmt(m.registros)}</td>
+                  <td class="r" style="font-size:.53rem;padding:0.5px 4px">${fmt(m.rechazo)}</td>
+                  <td class="r" style="font-size:.53rem;padding:0.5px 4px">${fmtPct(m.pctRechazo)}</td>
+                  <td class="r" style="font-size:.53rem;padding:0.5px 4px">${fmt(m.aptos)}</td>
+                  <td class="r" style="font-size:.53rem;font-weight:700;color:var(--teal);padding:0.5px 4px">${fmt(m.ventas)}</td>
+                  <td class="r" style="font-size:.53rem;padding:0.5px 4px">${fmtPct(m.contactab)}</td>
+                  <td class="r" style="font-size:.53rem;padding:0.5px 4px">${badge(fmtPct(m.efect), m.efect>=20?'g':'y')}</td>
                 </tr>`).join('')}
               <tr class="total">
                 <td style="padding:1px 4px">Total</td>
-                <td class="r" style="font-size:.54rem;padding:1px 4px">${fmt(totalReg)}</td>
-                <td class="r" style="font-size:.54rem;padding:1px 4px">${fmt(totalRech)}</td>
-                <td class="r" style="font-size:.54rem;padding:1px 4px">${fmtPct(pctRechGral)}</td>
-                <td class="r" style="font-size:.54rem;padding:1px 4px">${fmt(totalAptos)}</td>
-                <td class="r" style="font-size:.54rem;font-weight:800;color:var(--teal);padding:1px 4px">${fmt(totalVentas)}</td>
-                <td class="r" style="font-size:.54rem;padding:1px 4px">${fmtPct(totalContactados/totalAptos*100)}</td>
-                <td class="r" style="font-size:.54rem;padding:1px 4px">${badge(fmtPct(efectProm), 'g')}</td>
+                <td class="r" style="font-size:.53rem;padding:1px 4px">${fmt(totalReg)}</td>
+                <td class="r" style="font-size:.53rem;padding:1px 4px">${fmt(totalRech)}</td>
+                <td class="r" style="font-size:.53rem;padding:1px 4px">${fmtPct(pctRechGral)}</td>
+                <td class="r" style="font-size:.53rem;padding:1px 4px">${fmt(totalAptos)}</td>
+                <td class="r" style="font-size:.53rem;font-weight:800;color:var(--teal);padding:1px 4px">${fmt(totalVentas)}</td>
+                <td class="r" style="font-size:.53rem;padding:1px 4px">${fmtPct(totalContactados/totalAptos*100)}</td>
+                <td class="r" style="font-size:.53rem;padding:1px 4px">${badge(fmtPct(efectProm), 'g')}</td>
               </tr>
             </tbody>
           </table>
         </div>
 
-        <h3 style="margin:8px 0 2px; padding-bottom:2px; font-size:.64rem">${icon('users',{size:13})} Ventas Autogestión por asesor <span style="font-weight:400;color:var(--gray3)">(ene-jun)</span></h3>
+        <h3 style="margin:4px 0 2px; padding-bottom:2px; font-size:.64rem">${icon('users',{size:13})} Ventas Autogestión por asesor <span style="font-weight:400;color:var(--gray3)">(ene-oct)</span></h3>
         <div class="tbl-wrap" style="margin-top:0; flex:0 0 auto; min-height:0; overflow:hidden">
           <table class="tbl-compact" style="font-size:.6rem; width:100%">
             <thead><tr>
-              <th>Asesor</th>${MESES.map(m=>`<th class="r" style="font-size:.56rem">${m}</th>`).join('')}<th class="r" style="font-size:.56rem">Total</th>
+              <th>Asesor</th>${MESES.map(m=>`<th class="r" style="font-size:.52rem">${m}</th>`).join('')}<th class="r" style="font-size:.56rem">Total</th>
             </tr></thead>
             <tbody>
               ${AUTOGESTION_ASESORES.map(a => `
                 <tr>
-                  <td><strong style="font-size:.58rem">${a.nombre}</strong>${a.cuarto?' <span style="display:inline-block;background:var(--teal);color:#04003a;font-size:.45rem;font-weight:800;padding:0 3px;border-radius:2px;line-height:1.3">4ª</span>':''}</td>
-                  ${a.meses.map(v=>`<td class="r" style="font-size:.56rem">${v||'-'}</td>`).join('')}
+                  <td><strong style="font-size:.56rem">${a.nombre}</strong>${a.cuarto?' <span style="display:inline-block;background:var(--teal);color:#04003a;font-size:.45rem;font-weight:800;padding:0 3px;border-radius:2px;line-height:1.3">4ª</span>':''}</td>
+                  ${a.meses.map(v=>`<td class="r" style="font-size:.52rem">${v==null?'—':v}</td>`).join('')}
                   <td class="r" style="font-size:.58rem;font-weight:800">${a.total}</td>
                 </tr>`).join('')}
               <tr class="total">
-                <td style="font-size:.56rem">Total 4 asesores</td>
-                ${MESES.map((_,i)=>'<td class="r" style="font-size:.56rem">'+fmt(AUTOGESTION_ASESORES.reduce((s,a)=>s+(a.meses[i]||0),0))+'</td>').join('')}
+                <td style="font-size:.56rem">Total equipo</td>
+                ${MESES.map((_,i)=>'<td class="r" style="font-size:.52rem">'+fmt(AUTOGESTION_ASESORES.reduce((s,a)=>s+(a.meses[i]||0),0))+'</td>').join('')}
                 <td class="r" style="font-size:.58rem;font-weight:800">${fmt(AUTOGESTION_ASESORES.reduce((s,a)=>s+a.total,0))}</td>
               </tr>
             </tbody>
           </table>
         </div>
+        <div style="font-size:.42rem; color:var(--gray3); margin-top:1px">*Ventas de Autogestión = PBI (ORIGINACION = Autogestión, VENTA = 1 → 1.974 ventas ene-oct), emparejadas 1 a 1 por contrato y mes más cercano contra el acumulado (solo Televentas, ALTA TRANSACCIONAL) para recuperar el asesor real (96,0 % de cruce; sin duplicar contratos con 2 pólizas). Otros asesores = resto del equipo + 78 sin cruce exacto. Total por mes y por asesor cuadran.</div>
 
         <div class="alert alert-info" style="margin-top:8px; padding:8px 12px; flex:1 1 0; min-height:0; display:flex; align-items:center">
           <span class="ico">${icon('trophy', {size: 14})}</span>
-          <span style="font-size:.62rem; line-height:1.4"><strong>Jesús D. Cortés</strong> lidera el equipo con <strong>255 pólizas</strong> en el semestre — el núcleo de asesores dedicados sostiene la conversión más alta del portafolio.</span>
+          <span style="font-size:.62rem; line-height:1.4"><strong>Jesús D. Cortés</strong> lidera el equipo con <strong>${fmt(AUTOGESTION_ASESORES[0].total)} pólizas</strong> ene-oct — el núcleo de asesores dedicados sostiene la conversión más alta del portafolio, pero el resto del equipo también aporta (${fmt(AUTOGESTION_ASESORES[4].total)} ventas).</span>
         </div>
       </div>
 
@@ -769,8 +927,9 @@ function renderAutogestion() {
             </div>`;
           }).join('')}
         </div>
+        <div style="font-size:.42rem; color:var(--gray3); margin:-2px 0 2px; text-align:right">Oct: el volumen sigue disparado (36.018 registros, +120 % vs sep) y la conversión sigue cayendo (13,4 % vs 15,1 % sep) — misma dilución por calidad de base.</div>
 
-        <h3 style="margin:6px 0 2px; padding-bottom:1px; font-size:.68rem">${icon('filter',{size:12})} ¿Por qué se descartaron? (tipificación rechazos)</h3>
+        <h3 style="margin:6px 0 2px; padding-bottom:1px; font-size:.68rem">${icon('ban',{size:12})} ¿Por qué se descartaron? (tipificación rechazos)</h3>
         <div style="display:flex; flex-direction:column; gap:2px; flex:1 1 0; min-height:0; justify-content:space-evenly">
           ${AUTOGESTION_DESCARTES.map(d => {
             const w = Math.round(d.registros / maxDescarte * 65) + 15;
@@ -788,16 +947,19 @@ function renderAutogestion() {
         <div style="font-size:.6rem; font-weight:700; color:var(--gray3); text-transform:uppercase; letter-spacing:.03em; margin:6px 0 3px">${icon('compass',{size:13})} Qué cambió en la gestión</div>
         <div style="display:flex; align-items:stretch; gap:3px">
           ${[
-            ['users',     'Ene–Feb', 'Sin focalizar'],
-            ['user-plus', 'Mar',     'Foco: 3 asesores'],
-            ['repeat',    'Abr–May', 'Sobremarcación OCM'],
-            ['user-plus', 'Jun',     '+1 asesor (4)'],
-          ].map(([ic,fecha,titulo],i)=>`
+            ['users',     'Ene–Feb', 'Sin focalizar', null],
+            ['user-plus', 'Mar',     'Foco: 3 asesores', null],
+            ['repeat',    'Abr–May', 'Sobremarcación OCM', null],
+            ['user-plus', 'Jun',     '+1 asesor (4)', null],
+            ['trophy',    'Jul',     `Pico histórico: ${fmt(AUTOGESTION_MESES[6].ventas)} ventas`, 'máximo del año'],
+            ['trending-up', 'Ago–Oct', 'Volumen sigue alto (36.018 en oct), conversión se ajusta', `aun así, ${multProm.toFixed(1).replace('.', ',')}× mejor que el canal`],
+          ].map(([ic,fecha,titulo,sub],i)=>`
             ${i>0?'<div style="align-self:center; color:var(--teal); font-weight:800; font-size:.8rem; flex-shrink:0">→</div>':''}
-            <div style="flex:1; background:rgba(0,205,147,.07); border:1px solid rgba(0,205,147,.25); border-radius:5px; padding:3px 2px; text-align:center">
+            <div style="flex:1; display:flex; flex-direction:column; justify-content:center; background:rgba(0,205,147,.07); border:1px solid rgba(0,205,147,.25); border-radius:5px; padding:3px 2px; text-align:center">
               <div style="color:var(--teal); font-size:.65rem">${icon(ic,{size:12})}</div>
               <div style="font-size:.52rem; font-weight:800; color:var(--gray3); margin-top:1px">${fecha}</div>
-              <div style="font-size:.58rem; font-weight:700; color:var(--blue); line-height:1.1">${titulo}</div>
+              <div style="font-size:.52rem; font-weight:700; color:var(--blue); line-height:1.1">${titulo}</div>
+              ${sub ? `<div style="font-size:.44rem; font-weight:700; color:var(--teal); line-height:1.1; margin-top:1px">${sub}</div>` : ''}
             </div>`).join('')}
         </div>
       </div>
@@ -805,40 +967,111 @@ function renderAutogestion() {
 
     <div class="alert alert-info" style="margin:6px 0; padding:6px 14px; flex-shrink:0">
       <span class="ico">${icon('trending-up',{size:11})}</span>
-      <span style="font-size:.7rem">La estrategia de cabinas dedicadas logró una tasa de crecimiento de <strong>(+553%)</strong></span>
+      <span style="font-size:.7rem">La estrategia de cabinas dedicadas llevó las ventas de <strong>${fmt(AUTOGESTION_MESES[0].ventas)} en enero a un pico de ${fmt(maxVentas)} en ${mesPico}</strong> (<strong>+${crecEnePico}%</strong>) — ${fmt(totalVentas)} ventas acumuladas Ene-Oct.</span>
     </div>
     </div>`;
 }
 
-/* Slide: Asesores — equipo completo */
+/* Slide: Asesores — equipo completo (Zurich + Rueda Seguro SBS + Billetera Protegida) */
 function renderAsesores() {
   const el = document.getElementById('asesores-body');
   if (!el) return;
 
-  const mesesLiq = ['Ene','Feb','Mar','Abr','May','Jun'];
-  const titleCase = s => s.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+  const mesesLiq = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct'];
+  const MENORES = new Set(['de','del','la','las','los','y']);
+  const titleCase = s => s.toLowerCase().split(/\s+/).map((w, idx) => {
+    if (!w) return '';
+    if (idx > 0 && MENORES.has(w)) return w;
+    return w[0].toUpperCase() + w.slice(1);
+  }).join(' ');
+  const totMes = (a, i) => (a.meses[i] || 0) + (a.rsMeses ? a.rsMeses[i] : 0) + (a.bpMeses ? a.bpMeses[i] : 0);
+  const totAsesor = a => mesesLiq.reduce((s, _, i) => s + totMes(a, i), 0);
 
-  /* Solo asesores activos a junio (con venta liquidada en jun), con todo su histórico */
-  const ACTIVOS = ASESORES.filter(a => a.meses[5] != null);
-  const filas = ACTIVOS.map((a, idx) => {
+  /* Todos los vendedores de planta Televentas (activos + retirados) ordenados por total;
+     las ventas de personal no comercial (soporte/eventuales) se agrupan en una fila resumen
+     para que el Total canal cierre exacto en 22.712 sin listarlos como asesores comerciales. */
+  const PLANTA = ASESORES
+    .filter(a => !a.noPlanta)
+    .sort((a, b) => totAsesor(b) - totAsesor(a));
+  const ACTIVOS = PLANTA.filter(a => totMes(a, 9) > 0);
+  const RETIRADOS = PLANTA.filter(a => totMes(a, 9) === 0);
+  const OTROS = ASESORES.filter(a => a.noPlanta);
+
+  // class="badge" CORREGIDO (2026-11-24): sin esa clase el generador de pptx no reconoce
+  // el span como píldora y fusiona su texto con el nombre del asesor en una sola caja —
+  // el chip (fondo de color) queda en su sitio pero el texto "Ret./RS/BP" sale desplazado.
+  const tagSBS = (txt, bg, fg) => `<span class="badge" style="display:inline-block;margin-left:3px;padding:0 3px;border-radius:3px;font-size:.42rem;font-weight:800;background:${bg};color:${fg};vertical-align:middle;line-height:1.2">${txt}</span>`;
+  const sepProd = 'border-left:1.5px solid rgba(18,1,128,.16);';
+
+  const filas = PLANTA.map((a, idx) => {
     const esTop = idx < 5;
-    const total = a.meses.reduce((s,v)=>s+(v||0),0);
-    const celdas = a.meses.map((v,i)=>{
-      if (v == null) return `<td class="r" style="padding:2px 6px;color:var(--gray2);font-size:.55rem">—</td>`;
+    const esRet = totMes(a, 9) === 0;
+    const total = totAsesor(a);
+    const cpTot = a.cp || 0;
+    const pcvTot = a.pcv || 0;
+    const rsTot = a.rs || 0;
+    const bpTot = a.bp || 0;
+    const badges = (esRet ? tagSBS('Ret.', 'rgba(100,116,139,.15)', '#475569') : '')
+                 + (rsTot >= 10 ? tagSBS('RS', 'rgba(0,119,204,.14)', '#0062a8') : '')
+                 + (bpTot >= 10 ? tagSBS('BP', 'rgba(124,58,237,.14)', '#6d28d9') : '');
+    const celdas = mesesLiq.map((_, i) => {
+      const z = a.meses[i] || 0;
+      const rs = a.rsMeses ? a.rsMeses[i] : 0;
+      const bp = a.bpMeses ? a.bpMeses[i] : 0;
+      const v = z + rs + bp;
+      if (v === 0) return `<td class="r" style="padding:0.5px 3px;color:var(--gray2);font-size:.5rem;line-height:1.05">—</td>`;
       const meta = a.metas[i];
       const bajo = meta != null && v < meta;
-      return `<td class="r" style="padding:2px 6px;${bajo?'color:#c44a1a':''}font-size:.55rem">${v}</td>`;
+      const tieneSBS = rs > 0 || bp > 0;
+      const tip = tieneSBS ? ` title="Total ${v}: Zurich ${z}${rs ? ' · Rueda Seguro ' + rs : ''}${bp ? ' · Billetera ' + bp : ''}"` : '';
+      const partes = [];
+      if (z > 0) partes.push(bajo ? `<span style="color:#c44a1a">${z}</span>` : `${z}`);
+      if (rs > 0) partes.push(`<span style="color:#0062a8;font-weight:700">${rs}</span>`);
+      if (bp > 0) partes.push(`<span style="color:#6d28d9;font-weight:700">${bp}</span>`);
+      const contenido = partes.join('<span style="color:var(--gray3);font-weight:400">+</span>');
+      return `<td class="r"${tip} style="padding:0.5px 3px;font-size:.54rem;line-height:1.05;white-space:nowrap">${contenido}</td>`;
     }).join('');
+    const rowBg = esTop ? 'background:rgba(0,205,147,.08)' : (esRet ? 'background:rgba(100,116,139,.05);color:var(--gray3)' : '');
     return `
-      <tr style="${esTop?'background:rgba(0,205,147,.08)':''}">
-        <td class="r" style="padding:2px 6px;color:var(--gray3);font-size:.52rem">${idx+1}</td>
-        <td style="padding:2px 6px;font-size:.55rem;white-space:nowrap">${esTop?'⭐':''} ${titleCase(a.nombre)}</td>
+      <tr style="${rowBg}">
+        <td class="r" style="padding:0.5px 3px;color:var(--gray3);font-size:.48rem;line-height:1.05">${idx+1}</td>
+        <td style="padding:0.5px 3px;font-size:.52rem;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esTop?'⭐':''}${titleCase(a.nombre)}${badges}</td>
         ${celdas}
-        <td class="r" style="padding:2px 6px;font-size:.55rem"><strong>${fmt(total)}</strong></td>
+        <td class="r" style="${sepProd}padding:0.5px 3px;font-size:.54rem;line-height:1.05;color:${cpTot?'var(--blue)':'var(--gray2)'};font-weight:${cpTot?600:400}">${cpTot ? fmt(cpTot) : '—'}</td>
+        <td class="r" style="padding:0.5px 3px;font-size:.54rem;line-height:1.05;color:${pcvTot?'#008060':'var(--gray2)'};font-weight:${pcvTot?600:400}">${pcvTot ? fmt(pcvTot) : '—'}</td>
+        <td class="r" style="padding:0.5px 3px;font-size:.54rem;line-height:1.05;color:${rsTot?'#0062a8':'var(--gray2)'};font-weight:${rsTot?700:400}">${rsTot ? fmt(rsTot) : '—'}</td>
+        <td class="r" style="padding:0.5px 3px;font-size:.54rem;line-height:1.05;color:${bpTot?'#6d28d9':'var(--gray2)'};font-weight:${bpTot?700:400}">${bpTot ? fmt(bpTot) : '—'}</td>
+        <td class="r" style="padding:0.5px 3px;font-size:.56rem;line-height:1.05"><strong>${fmt(total)}</strong></td>
       </tr>`;
   }).join('');
 
-  const sumMes = mesesLiq.map((_,i) => ACTIVOS.reduce((s,a)=>s+(a.meses[i]||0),0));
+  const otrosMes = mesesLiq.map((_, i) => OTROS.reduce((s, a) => s + totMes(a, i), 0));
+  const otrosCP = OTROS.reduce((s, a) => s + (a.cp || 0), 0);
+  const otrosPCV = OTROS.reduce((s, a) => s + (a.pcv || 0), 0);
+  const otrosRS = OTROS.reduce((s, a) => s + (a.rs || 0), 0);
+  const otrosBP = OTROS.reduce((s, a) => s + (a.bp || 0), 0);
+  const otrosTotal = otrosMes.reduce((a, b) => a + b, 0);
+  const filaOtros = OTROS.length ? `
+    <tr style="background:rgba(18,1,128,.04);color:var(--gray3);font-style:italic">
+      <td class="r" style="padding:0.5px 3px;font-size:.48rem;line-height:1.05">+</td>
+      <td style="padding:0.5px 3px;font-size:.5rem;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Otras ventas · soporte / no planta (${OTROS.length})</td>
+      ${otrosMes.map(v => `<td class="r" style="padding:0.5px 3px;font-size:.52rem;line-height:1.05">${v ? fmt(v) : '—'}</td>`).join('')}
+      <td class="r" style="${sepProd}padding:0.5px 3px;font-size:.52rem;line-height:1.05;color:${otrosCP?'var(--blue)':'var(--gray2)'}">${otrosCP ? fmt(otrosCP) : '—'}</td>
+      <td class="r" style="padding:0.5px 3px;font-size:.52rem;line-height:1.05;color:${otrosPCV?'#008060':'var(--gray2)'}">${otrosPCV ? fmt(otrosPCV) : '—'}</td>
+      <td class="r" style="padding:0.5px 3px;font-size:.52rem;line-height:1.05;color:${otrosRS?'#0062a8':'var(--gray2)'}">${otrosRS ? fmt(otrosRS) : '—'}</td>
+      <td class="r" style="padding:0.5px 3px;font-size:.52rem;line-height:1.05;color:${otrosBP?'#6d28d9':'var(--gray2)'}">${otrosBP ? fmt(otrosBP) : '—'}</td>
+      <td class="r" style="padding:0.5px 3px;font-size:.54rem;line-height:1.05"><strong>${fmt(otrosTotal)}</strong></td>
+    </tr>` : '';
+
+  const sumMes = mesesLiq.map((_, i) => ASESORES.reduce((s, a) => s + totMes(a, i), 0));
+  const totalCP = ASESORES.reduce((s, a) => s + (a.cp || 0), 0);
+  const totalPCV = ASESORES.reduce((s, a) => s + (a.pcv || 0), 0);
+  const totalRS = ASESORES.reduce((s, a) => s + (a.rs || 0), 0);
+  const totalBP = ASESORES.reduce((s, a) => s + (a.bp || 0), 0);
+  const totalEquipo = sumMes.reduce((a, b) => a + b, 0);
+  const totalZurich = totalEquipo - totalRS - totalBP;
+  const top5Total = PLANTA.slice(0, 5).reduce((s, a) => s + totAsesor(a), 0);
+  const top5Pct = Math.round(top5Total / totalEquipo * 100);
 
   /* La "Lectura del equipo" es interna de Xuma: no se muestra en la vista Vanti */
   const esVistaVanti = new URLSearchParams(location.search).get('audiencia') === 'vanti';
@@ -846,52 +1079,68 @@ function renderAsesores() {
   el.innerHTML = `
     <div style="height:100%; display:flex; flex-direction:column; min-height:0">
     <div style="flex:1; min-height:0; overflow:hidden; display:flex">
-      <div class="panel" style="flex:1; padding:10px 14px; display:flex; flex-direction:column; min-height:0; overflow:hidden">
-        <h3 style="margin-bottom:4px; padding-bottom:3px; font-size:.72rem">${icon('users')} Equipo activo a junio (${ACTIVOS.length} asesores) · histórico ene–jun</h3>
-        <div class="tbl-wrap" style="margin-top:0; flex:1; min-height:0; overflow:hidden">
-          <table class="tbl-compact" style="font-size:.6rem; height:100%; width:100%">
+      <div class="panel" style="flex:1; padding:6px 10px; display:flex; flex-direction:column; min-height:0; overflow:hidden">
+        <h3 style="margin-bottom:2px; padding-bottom:2px; font-size:.66rem">${icon('users')} Equipo comercial Televentas (${ACTIVOS.length} activos + ${RETIRADOS.length} retirados) · acumulado ene–oct por mes y producto</h3>
+        <div class="tbl-wrap" style="margin-top:0; flex:1; min-height:0; overflow-y:auto">
+          <table class="tbl-compact" style="font-size:.54rem; height:100%; width:100%; table-layout:fixed">
+            <colgroup>
+              <col style="width:2.2%">
+              <col style="width:22.2%">
+              <col style="width:4.4%"><col style="width:4.4%"><col style="width:4.4%"><col style="width:4.4%"><col style="width:4.4%">
+              <col style="width:4.4%"><col style="width:4.4%"><col style="width:4.8%"><col style="width:4.8%"><col style="width:6.8%">
+              <col style="width:6.2%"><col style="width:5.8%"><col style="width:4.8%"><col style="width:4.6%"><col style="width:7.0%">
+            </colgroup>
             <thead><tr>
-              <th class="r" style="padding:3px 6px">#</th><th style="padding:3px 6px">Asesor</th>
-              ${mesesLiq.map(m=>`<th class="r" style="padding:3px 6px">${m}</th>`).join('')}
-              <th class="r" style="padding:3px 6px">Total</th>
+              <th class="r" style="padding:1px 3px">#</th><th style="padding:1px 3px">Asesor</th>
+              ${mesesLiq.map(m=>`<th class="r" style="padding:1px 3px">${m}</th>`).join('')}
+              <th class="r" style="padding:1px 3px;background:var(--blue);border-left:1.5px solid rgba(255,255,255,.35)" title="Cuota Protegida">CP</th>
+              <th class="r" style="padding:1px 3px;background:#008060" title="Plan Combo Vida (incl. 15 Vida+Renta)">PCV</th>
+              <th class="r" style="padding:1px 3px;background:#0062a8" title="Rueda Seguro SBS">RS</th>
+              <th class="r" style="padding:1px 3px;background:#6d28d9" title="Billetera Protegida">BP</th>
+              <th class="r" style="padding:1px 3px">Total</th>
             </tr></thead>
-            <tbody style="font-size:.58rem">
+            <tbody style="font-size:.54rem">
               ${filas}
-              <tr class="total" style="font-size:.58rem">
-                <td class="r" style="padding:2px 6px"></td>
-                <td style="padding:2px 6px;font-weight:800">Total</td>
-                ${sumMes.map(s=>`<td class="r" style="padding:2px 6px;font-weight:800">${fmt(s)}</td>`).join('')}
-                <td class="r" style="padding:2px 6px;font-weight:800">${fmt(sumMes.reduce((a,b)=>a+b,0))}</td>
+              ${filaOtros}
+              <tr class="total" style="font-size:.55rem">
+                <td class="r" style="padding:1px 3px"></td>
+                <td style="padding:1px 3px;font-weight:800">Total canal (${PLANTA.length} + soporte)</td>
+                ${sumMes.map(s=>`<td class="r" style="padding:1px 3px;font-weight:800;white-space:nowrap">${fmt(s)}</td>`).join('')}
+                <td class="r" style="${sepProd}padding:1px 3px;font-weight:800;color:var(--blue);white-space:nowrap">${fmt(totalCP)}</td>
+                <td class="r" style="padding:1px 3px;font-weight:800;color:#008060;white-space:nowrap">${fmt(totalPCV)}</td>
+                <td class="r" style="padding:1px 3px;font-weight:800;color:#0062a8;white-space:nowrap">${fmt(totalRS)}</td>
+                <td class="r" style="padding:1px 3px;font-weight:800;color:#6d28d9;white-space:nowrap">${fmt(totalBP)}</td>
+                <td class="r" style="padding:1px 3px;font-weight:800;white-space:nowrap">${fmt(totalEquipo)}</td>
               </tr>
             </tbody>
           </table>
         </div>
-        <div style="display:flex; gap:12px; margin-top:4px; font-size:.54rem; color:var(--gray3)">
-          <span>${icon('star', { size: 11 })} Top 5</span>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:2px; font-size:.47rem; color:var(--gray3)">
+          <span>${icon('star', { size: 9 })} Top 5 · <strong>Ret.</strong> = retirado · Naranja = bajo meta Escala 1 · <strong style="color:var(--blue)">CP</strong> = Cuota Protegida (${fmt(totalCP)}) · <strong style="color:#008060">PCV</strong> = Plan Combo Vida (${fmt(totalPCV)}) · <strong style="color:#0062a8">RS</strong> = Rueda Seguro (${fmt(totalRS)}) · <strong style="color:#6d28d9">BP</strong> = Billetera (${fmt(totalBP)}) · En cada mes: negro = Zurich, azul = RS, morado = BP</span>
         </div>
       </div>
 
     </div>
 
-    <div style="display:flex; gap:10px; align-items:stretch; flex-shrink:0; margin:10px 0 14px">
+    <div style="display:flex; gap:10px; align-items:stretch; flex-shrink:0; margin:5px 0 6px">
       ${esVistaVanti ? '' : `
-      <div class="panel" style="flex:0 0 42%; margin:0; padding:8px 14px; display:flex; flex-direction:column; gap:5px">
-        <h3 style="margin:0; border:none; padding:0 0 3px; font-size:.68rem">${icon('pin')} Lectura del equipo <span style="font-weight:600; color:var(--gray3); font-size:.56rem">· asesores activos por mes</span></h3>
-        <div style="display:flex; align-items:flex-end; gap:8px; flex-wrap:wrap">
-          ${['Ene','Feb','Mar','Abr','May','Jun'].map((m,i)=>{
+      <div class="panel" style="flex:0 0 46%; margin:0; padding:5px 12px; display:flex; flex-direction:column; gap:2px">
+        <h3 style="margin:0; border:none; padding:0 0 2px; font-size:.62rem">${icon('pin')} Lectura del equipo <span style="font-weight:600; color:var(--gray3); font-size:.52rem">· asesores activos por mes</span></h3>
+        <div style="display:flex; align-items:flex-end; gap:5px; flex-wrap:wrap">
+          ${mesesLiq.map((m,i)=>{
             const n = ROSTER.rosterPorMes[i];
-            const fill = n >= 20 ? 'var(--teal)' : n >= 17 ? 'var(--blue)' : 'var(--gray2)';
+            const fill = n == null ? 'var(--gray2)' : n >= 23 ? 'var(--teal)' : n >= 20 ? 'var(--blue)' : 'var(--gray3)';
             return `<div style="text-align:center">
-              <div style="width:24px;height:24px;border-radius:6px;background:${fill};color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.64rem;margin:0 auto 2px">${n}</div>
-              <div style="font-size:.52rem;color:var(--gray3);font-weight:600">${m}</div>
+              <div style="width:22px;height:18px;border-radius:5px;background:${fill};color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.56rem;margin:0 auto 1px">${n != null ? n : '—'}</div>
+              <div style="font-size:.46rem;color:var(--gray3);font-weight:600">${m}</div>
             </div>`;
           }).join('')}
         </div>
-        <div style="font-size:.6rem; color:var(--dark)">${icon('star', { size: 11 })} El top 5 aporta <strong>4.279 pólizas (37 %)</strong> del semestre.</div>
+        <div style="font-size:.54rem; color:var(--dark)">${icon('star', { size: 10 })} El top 5 aporta <strong>${fmt(top5Total)} pólizas (${top5Pct} %)</strong> del total del canal.</div>
       </div>`}
-      <div class="alert alert-info" style="flex:1; margin:0; padding:10px 18px; display:flex; align-items:center">
-        <span class="ico">${icon('award')}</span>
-        <span style="font-size:.7rem"><strong>Un equipo que rinde:</strong> el equipo creció de 15 a 21 asesores (+40 %), pero la productividad media bajó de 150 a 110 pólizas/asesor. El top 5 concentra el <strong>37 % de las ventas (4.279 pólizas)</strong>: el reto del 2S no es sumar gente, es nivelar al resto hacia ese estándar.</span>
+      <div class="alert alert-info" style="flex:1; margin:0; padding:6px 14px; display:flex; align-items:center">
+        <span class="ico">${icon('trophy')}</span>
+        <span style="font-size:.62rem"><strong>Un equipo que rinde:</strong> la planta comercial creció de 15 a <strong>${ACTIVOS.length} asesores activos (+${Math.round((ACTIVOS.length-15)/15*100)} %)</strong> integrando las células de Rueda Seguro (<strong style="color:#0062a8">${fmt(totalRS)}</strong>) y Billetera Protegida (<strong style="color:#6d28d9">${fmt(totalBP)}</strong>). El top 5 concentra el <strong>${top5Pct} % del canal (${fmt(top5Total)} pólizas)</strong> sobre <strong>${fmt(totalEquipo)}</strong> ventas ene–oct.</span>
       </div>
     </div>
     </div>`;
@@ -906,20 +1155,26 @@ function renderIniciativas() {
   const nXuma  = INICIATIVAS_1S.filter(i=>i.origen==='Xuma').length;
 
   /* Línea de tiempo horizontal profesional: eje central, hitos en orden
-     cronológico y bloques de texto alternando arriba/abajo. */
-  const orden = [0, 1, 2, 3, 4, 7, 5, 6].map(i => INICIATIVAS_1S[i]);
+     cronológico y bloques de texto alternando arriba/abajo.
+     Ene-Jun: orden fijo (los índices 0-7 no quedaron en orden cronológico
+     en el array). Jul en adelante: se agregan al final en orden de llegada,
+     que ya es cronológico. */
+  const orden = [0, 1, 2, 3, 4, 7, 5, 6]
+    .concat(INICIATIVAS_1S.slice(8).map((_, i) => i + 8))
+    .map(i => INICIATIVAS_1S[i]);
 
+  el.style.overflow = 'hidden';
   el.innerHTML = `
-    <div class="panel" style="height:100%; display:flex; flex-direction:column; min-height:0">
+    <div class="panel" style="flex:1; padding:10px 16px; display:flex; flex-direction:column; min-height:0; overflow:hidden">
       <div style="display:flex; align-items:baseline; justify-content:space-between; flex-shrink:0; border-bottom:2px solid var(--gray2); padding-bottom:6px; margin-bottom:2px">
-        <h3 style="margin:0; border:none; padding:0">${icon('rocket')} Lo ejecutado en el 1S</h3>
+        <h3 style="margin:0; border:none; padding:0">${icon('rocket')} Lo ejecutado en el año</h3>
         <div style="font-size:.68rem; color:var(--gray3)"><strong style="color:var(--teal)">${fmt(totalCampanas)} ventas</strong> en ${INICIATIVAS_1S.length} iniciativas · <span style="color:#c98908; font-weight:700">${nVanti} Vanti</span> · <span style="color:#009a70; font-weight:700">${nXuma} Xuma</span></div>
       </div>
 
-      <div style="flex:1; min-height:0; position:relative">
+      <div style="flex:1; min-height:0; position:relative; overflow:hidden">
         <div style="position:absolute; left:1.5%; right:1.5%; top:50%; height:3px; margin-top:-1.5px; border-radius:2px; background:linear-gradient(90deg, #120180, #1d02b8 55%, #00CD93)"></div>
         ${orden.map((ini, i) => {
-          const x = 6.5 + i * (87 / 7);
+          const x = 6.5 + i * (87 / (orden.length - 1));
           const up = i % 2 === 0;
           const cumpl = ini.meta ? Math.round(ini.ventas/ini.meta*100) : null;
           const colOr = ini.origen === 'Vanti' ? '#c98908' : '#009a70';
@@ -1674,67 +1929,95 @@ function renderEvidencias() {
     </div>`;
 }
 
+function renderEvidencias2() {
+  const el = document.getElementById('evidencias2-body');
+  if (!el) return;
+
+  el.innerHTML = `
+    <div style="display:grid; grid-template-columns:repeat(${EVIDENCIAS_2S.length}, 1fr); gap:10px; height:100%; min-height:0; padding:0 4px 8px">
+      ${EVIDENCIAS_2S.map(g => `
+        <div style="background:#fff; border-radius:12px; box-shadow:0 2px 10px rgba(0,0,0,.08); overflow:hidden; display:flex; flex-direction:column; min-height:0">
+          <div style="display:flex; align-items:center; gap:7px; padding:6px 10px; height:30px; flex-shrink:0">
+            <div style="width:22px; height:22px; border-radius:50%; overflow:hidden; flex-shrink:0; padding:1px">
+              <img src="../assets/logos/Logo_fondoAzul.png" alt="Xuma" style="width:100%;height:100%;border-radius:50%;object-fit:cover" />
+            </div>
+            <div style="flex:1; min-width:0">
+              <div style="font-size:.62rem; font-weight:800; color:#262626; line-height:1.15">xuma_televentas</div>
+              <div style="font-size:.5rem; color:var(--gray3); line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">${g.grupo} · ${g.mes} 2026</div>
+            </div>
+            <span style="color:var(--gray3); font-size:.68rem; letter-spacing:1px">•••</span>
+          </div>
+          <div style="display:flex; gap:2px; padding:2px; flex:1; min-height:0">
+            ${g.fotos.length ? g.fotos.map(f => `
+              <div style="flex:1; overflow:hidden; border-radius:4px; background:#fff; display:flex; align-items:center; justify-content:center">
+                <img src="${g.carpeta}${f}" alt="${g.grupo}" style="width:100%;height:100%;object-fit:contain;display:block" />
+              </div>
+            `).join('') : `
+              <div style="flex:1; display:flex; align-items:center; justify-content:center; background:var(--gray1); border-radius:4px; color:var(--gray3); font-size:.56rem; text-align:center; padding:8px">Foto pendiente de cargar</div>
+            `}
+          </div>
+          <div style="padding:4px 10px 0; font-size:.68rem">❤️ &nbsp; 💬 &nbsp; ✈️</div>
+          <div style="padding:1px 10px 6px; font-size:.56rem; color:var(--dark)"><strong style="font-weight:800">xuma_televentas</strong> ${g.stat} <span style="color:var(--blue);font-weight:700">${g.tag}</span></div>
+        </div>`).join('')}
+    </div>`;
+}
+
 /* ── NUEVAS FUNCIONES DE RENDER DETALLE DE CAMPAÑAS ──────────────── */
 
 function renderDetalleBienvenida() {
   const data = {
     highlights: [
-      { label: 'CONTACTABILIDAD PROMEDIO', val: '78,8 %', sub: 'Líder en contactabilidad del canal (Ene-Sep)' },
-      { label: 'VENTAS TOTALES', val: '10.231', sub: 'Motor de ventas del canal (Ene-Sep)' },
-      { label: 'CONVERSIÓN PROMEDIO', val: '19,7 %', sub: 'Alta efectividad comercial sobre contacto (Ene-Sep)' }
+      { label: 'CONTACTABILIDAD PROMEDIO', val: '78,6 %', sub: 'Líder en contactabilidad del canal · vía asesor (Ene-Oct)' },
+      { label: 'VENTAS TOTALES', val: '10.977', sub: 'Acumulado oficial · solo vía asesor, sin Autogestión (Ene-Oct)' },
+      { label: 'CONVERSIÓN PROMEDIO', val: '20,0 %', sub: 'Alta efectividad comercial sobre contacto (Ene-Oct)' }
     ],
-    notaTabla2: 'Jul-ago-sep: conteo real de Bienvenida CP + Autogestión combinadas (fuente del dashboard operativo no las separa).',
+    notaTabla2: 'Ene-oct: Bienvenidas CP vía asesor (sin Autogestión, que tiene su propia slide), 100 % del PBI de Isaac (247.471 rec / 177.461 rech / 70.010 aptos) y ventas alineadas al acumulado oficial (10.977).',
     kpisBase: [
-      // aptos = recibidos - rechazados de cada mes (cuadre exacto de la base)
-      { mes: 'Enero', recibidos: 14772, rechazados: 8485, pctRechazo: '57,4', aptos: 6287, contactab: '81,5', ventas: 1251, conversion: '23,8', pctVentaRec: '19,4' },
-      { mes: 'Febrero', recibidos: 19573, rechazados: 11134, pctRechazo: '56,9', aptos: 8439, contactab: '79,1', ventas: 1480, conversion: '21,7', pctVentaRec: '17,2' },
-      { mes: 'Marzo', recibidos: 21419, rechazados: 13486, pctRechazo: '63,0', aptos: 7933, contactab: '78,5', ventas: 1265, conversion: '18,7', pctVentaRec: '14,7' },
-      { mes: 'Abril', recibidos: 19096, rechazados: 10792, pctRechazo: '56,5', aptos: 8304, contactab: '75,6', ventas: 1180, conversion: '17,2', pctVentaRec: '12,9' },
-      { mes: 'Mayo', recibidos: 20067, rechazados: 13166, pctRechazo: '65,6', aptos: 6901, contactab: '82,3', ventas: 1286, conversion: '20,1', pctVentaRec: '16,5' },
-      { mes: 'Junio', recibidos: 19767, rechazados: 13203, pctRechazo: '66,8', aptos: 6564, contactab: '77,9', ventas: 1253, conversion: '19,9', pctVentaRec: '15,5' },
-      // Jul-Sep: captura "Resumen Anual TMK Vanti" filtrada por Mes, fila "BASE BIENVENIDAS CUOTA
-      // PROTEGIDA" (ver context_Televentas/Reporte Ilio/capturas_campanas/autogestion_07..09_*.png —
-      // esa vista trae Autogestión Y Bienvenida CP juntas). conversion = "Efectividad contacto" de la
-      // captura; pctVentaRec = ventas/aptos recalculado igual que ene-jun (no viene directo en la captura).
-      { mes: 'Julio', recibidos: 16497, rechazados: 9160, pctRechazo: '55,5', aptos: 7337, contactab: '81,1', ventas: 1100, conversion: '18,5', pctVentaRec: '15,0' },
-      { mes: 'Agosto', recibidos: 22108, rechazados: 15942, pctRechazo: '72,1', aptos: 6166, contactab: '76,1', ventas: 792, conversion: '16,9', pctVentaRec: '12,9' },
-      { mes: 'Septiembre', recibidos: 11044, rechazados: 3065, pctRechazo: '27,8', aptos: 7979, contactab: '77,7', ventas: 624, conversion: '10,1', pctVentaRec: '7,8' }
+      { mes: 'Enero', recibidos: 14772, rechazados: 8485, pctRechazo: '57,4', aptos: 6287, contactab: '81,5', ventas: 1221, conversion: '23,8', pctVentaRec: '8,3' },
+      { mes: 'Febrero', recibidos: 19573, rechazados: 11134, pctRechazo: '56,9', aptos: 8439, contactab: '79,0', ventas: 1439, conversion: '21,6', pctVentaRec: '7,4' },
+      { mes: 'Marzo', recibidos: 21419, rechazados: 13486, pctRechazo: '63,0', aptos: 7933, contactab: '78,6', ventas: 1312, conversion: '21,0', pctVentaRec: '6,1' },
+      { mes: 'Abril', recibidos: 19096, rechazados: 10792, pctRechazo: '56,5', aptos: 8304, contactab: '75,8', ventas: 1406, conversion: '22,3', pctVentaRec: '7,4' },
+      { mes: 'Mayo', recibidos: 20067, rechazados: 13166, pctRechazo: '65,6', aptos: 6901, contactab: '83,1', ventas: 923, conversion: '16,1', pctVentaRec: '4,6' },
+      { mes: 'Junio', recibidos: 19767, rechazados: 13203, pctRechazo: '66,8', aptos: 6564, contactab: '80,1', ventas: 939, conversion: '17,9', pctVentaRec: '4,8' },
+      { mes: 'Julio', recibidos: 16497, rechazados: 9160, pctRechazo: '55,5', aptos: 7337, contactab: '81,1', ventas: 1464, conversion: '24,6', pctVentaRec: '8,9' },
+      { mes: 'Agosto', recibidos: 22108, rechazados: 15942, pctRechazo: '72,1', aptos: 6166, contactab: '76,0', ventas: 1012, conversion: '21,6', pctVentaRec: '4,6' },
+      { mes: 'Septiembre', recibidos: 34824, rechazados: 26845, pctRechazo: '77,1', aptos: 7979, contactab: '77,6', ventas: 733, conversion: '11,8', pctVentaRec: '2,1' },
+      { mes: 'Octubre', recibidos: 59348, rechazados: 55248, pctRechazo: '93,1', aptos: 4100, contactab: '69,3', ventas: 528, conversion: '18,6', pctVentaRec: '0,9', tipificado: true }
     ],
-    // cant/pct = ene-sep (1S + incremental jul-ago-sep real). realJulAgoSep = [jul,ago,sep]
-    // tomados del panel "Detalle descartados" del dashboard operativo filtrado por mes (la misma
-    // fuente de DATA_OP_JUL_AGO/SEP) — ojo: esa vista es Bienvenida CP + Autogestión COMBINADAS,
-    // no se puede separar solo-Bienvenida con lo disponible, así que estos 3 meses sobrestiman
-    // un poco a Bienvenida sola (incluyen el descarte de Autogestión también).
+    // Motivos 100 % reales mes a mes (PBI Resumen Depuracion, solo Bienvenidas CP sin Autogestión = 177.461)
     tipificacionRechazo: [
-      { motivo: 'Cuota Protegida Activa', cant: 54436, pct: '50,1', realJulAgoSep: [7726, 9397, 1555] },
-      { motivo: 'Contrato Repetido', cant: 21105, pct: '19,4', realJulAgoSep: [2215, 4872, 1258] },
-      { motivo: 'Registro Enviado Anteriormente', cant: 7027, pct: '6,5', realJulAgoSep: [0, 0, 0] },
-      { motivo: 'Microseguro Activo', cant: 5916, pct: '5,4', realJulAgoSep: [0, 0, 0] },
-      { motivo: 'Registro Recibido Anteriormente', cant: 10383, pct: '9,5', realJulAgoSep: [1463, 3932, 364] },
-      { motivo: 'Registro con Localidad Errónea', cant: 1912, pct: '1,8', realJulAgoSep: [0, 0, 0] },
-      { motivo: 'Cédula/Teléfono Repetido', cant: 1625, pct: '1,5', realJulAgoSep: [270, 235, 50] },
-      { motivo: 'Excede límite de edad (>80 años)', cant: 704, pct: '0,6', realJulAgoSep: [125, 134, 25] },
-      { motivo: 'Otros motivos menores', cant: 5655, pct: '5,2', realJulAgoSep: [783, 3088, 1005] }
+      { motivo: 'Cuota Protegida Activa', cant: 67248, pct: '37,9', realMensual: [0, 4936, 7798, 6728, 8373, 7071, 5349, 6589, 6662, 13742] },
+      { motivo: 'Contrato Repetido', cant: 43443, pct: '24,5', realMensual: [1672, 2335, 2911, 2282, 1581, 2719, 1916, 4119, 8163, 15745] },
+      { motivo: 'Registro Recibido Anteriormente', cant: 22925, pct: '12,9', realMensual: [0, 0, 0, 0, 987, 3075, 1100, 2788, 6961, 8014] },
+      { motivo: 'Venta Punto de Venta en Mismo Archivo', cant: 16597, pct: '9,4', realMensual: [0, 0, 0, 0, 0, 0, 503, 2212, 3877, 10005] },
+      { motivo: 'Registro Enviado Anteriormente', cant: 7311, pct: '4,1', realMensual: [1160, 1675, 1982, 1108, 1386, 0, 0, 0, 0, 0] },
+      { motivo: 'Microseguro Activo', cant: 6465, pct: '3,6', realMensual: [5126, 1339, 0, 0, 0, 0, 0, 0, 0, 0] },
+      { motivo: 'Con Gestión Previa', cant: 4747, pct: '2,7', realMensual: [0, 0, 0, 0, 0, 0, 0, 0, 0, 4747] },
+      { motivo: 'Gestionado en Rueda Seguro', cant: 2217, pct: '1,2', realMensual: [0, 0, 0, 0, 0, 0, 0, 0, 485, 1732] },
+      { motivo: 'Cédula Repetida', cant: 2041, pct: '1,2', realMensual: [133, 93, 85, 27, 94, 156, 196, 164, 337, 756] },
+      { motivo: 'Registro con Localidad Errónea', cant: 1772, pct: '1,0', realMensual: [269, 326, 491, 429, 257, 0, 0, 0, 0, 0] },
+      { motivo: 'Otros motivos menores', cant: 2695, pct: '1,5', realMensual: [125, 430, 219, 218, 488, 182, 96, 70, 360, 507] }
     ],
+    // Tipificación actualizada a Ene-Oct (`bienvenida CP/detalle_cp.png`: 84.253 gestionados)
     tipificacionAptos: [
-      { desc: 'CONTACTO EFECTIVO', cant: 38386, pct: '79,0', isTitle: true },
-      { desc: 'Venta exitosa', cant: 7715, pct: '15,9' },
-      { desc: 'No interesado por el producto', cant: 14876, pct: '30,6' },
-      { desc: 'Cuelga la llamada', cant: 4844, pct: '10,0' },
-      { desc: 'Agendado / llamada posterior', cant: 2948, pct: '6,1' },
-      { desc: 'No es responsable del pago', cant: 2515, pct: '5,2' },
-      { desc: 'Datos errados / experiencia', cant: 1857, pct: '3,8' },
-      { desc: 'No interesado por el precio', cant: 1218, pct: '2,5' },
-      { desc: 'Otros motivos menores', cant: 2413, pct: '5,0' },
-      { desc: 'NO CONTACTO', cant: 10226, pct: '21,0', isTitle: true },
-      { desc: 'Contestador automático', cant: 6687, pct: '13,8' },
-      { desc: 'No contesta', cant: 2444, pct: '5,0' },
-      { desc: 'Teléfono apagado / fuera de servicio', cant: 1040, pct: '2,1' },
-      { desc: 'Otros no contacto', cant: 55, pct: '0,1' }
+      { desc: 'CONTACTO EFECTIVO', cant: 64771, pct: '76,9', isTitle: true },
+      { desc: 'Venta exitosa', cant: 11738, pct: '13,9' },
+      { desc: 'No interesado por el producto', cant: 25665, pct: '30,5' },
+      { desc: 'Cuelga la llamada', cant: 8455, pct: '10,0' },
+      { desc: 'Agendado / llamada posterior', cant: 4822, pct: '5,7' },
+      { desc: 'No es responsable del pago', cant: 4153, pct: '4,9' },
+      { desc: 'Datos errados / experiencia', cant: 3064, pct: '3,6' },
+      { desc: 'No interesado por el precio', cant: 1554, pct: '1,8' },
+      { desc: 'Otros motivos menores', cant: 5320, pct: '6,3' },
+      { desc: 'NO CONTACTO', cant: 19482, pct: '23,1', isTitle: true },
+      { desc: 'Contestador automático', cant: 12673, pct: '15,0' },
+      { desc: 'No contesta', cant: 4506, pct: '5,3' },
+      { desc: 'Teléfono apagado / fuera de servicio', cant: 2119, pct: '2,5' },
+      { desc: 'Otros no contacto', cant: 184, pct: '0,2' }
     ],
     observaciones: [
-      "**Líder en contactabilidad del canal (78,8 % Ene-Sep)**, con una conversión alta y estable mes a mes.",
-      "**Motor de ventas del canal:** 10.231 pólizas Ene-Sep, con Venta Exitosa como el principal destino de los leads aptos."
+      "**Líder en contactabilidad del canal (78,6 % Ene-Oct)** en gestión vía asesor (sin duplicar Autogestión), con una conversión sostenida del **20,0 %**.",
+      "**Motor de ventas del canal:** **10.977 pólizas** acumuladas Ene-Oct (528 ventas liquidadas en octubre con 18,6 % de conversión sobre contacto)."
     ]
   };
   renderCampanaDeepDive('detalle-bienvenida-body', data);
@@ -1743,54 +2026,54 @@ function renderDetalleBienvenida() {
 function renderDetalleStock() {
   const data = {
     highlights: [
-      { label: 'VOLUMEN DE REGISTROS', val: '420.641', sub: 'Base de mayor dimensionamiento' },
-      { label: 'VENTAS CONSOLIDADAS', val: '2.845', sub: 'Segundo mayor aportante de ventas' },
-      { label: 'CONVERSIÓN PROMEDIO', val: '3,6 %', sub: 'Sobre contacto (4,6 % sobre contacto apto)' }
+      { label: 'VOLUMEN DE REGISTROS', val: '492.289', sub: 'Base de mayor dimensionamiento (Ene-Oct)' },
+      { label: 'VENTAS CONSOLIDADAS', val: '5.343', sub: 'Acumulado oficial atribuido por contrato (Ene-Oct)' },
+      { label: 'CONVERSIÓN PROMEDIO', val: '5,4 %', sub: 'Sobre contacto (15,9 % en octubre)' }
     ],
+    notaTabla2: 'Motivos 100 % reales por mes (PBI Resumen Depuración). En julio no ingresó base nueva (las 556 ventas provienen del arrastre de la base cargada a cierre de junio).',
     kpisBase: [
-      { mes: 'Enero', recibidos: 20864, rechazados: 12781, pctRechazo: '61,3', aptos: 8083, contactab: '51,1', ventas: 322, conversion: '7,8', pctVentaRec: '4,0' },
-      { mes: 'Febrero', recibidos: 50266, rechazados: 25419, pctRechazo: '50,6', aptos: 24847, contactab: '36,8', ventas: 441, conversion: '4,8', pctVentaRec: '1,8' },
-      { mes: 'Marzo', recibidos: 69741, rechazados: 41761, pctRechazo: '59,9', aptos: 27980, contactab: '59,2', ventas: 626, conversion: '3,8', pctVentaRec: '2,2' },
-      { mes: 'Abril', recibidos: 82833, rechazados: 53460, pctRechazo: '64,5', aptos: 29373, contactab: '56,4', ventas: 77, conversion: '0,5', pctVentaRec: '0,3' },
-      { mes: 'Mayo', recibidos: 82833, rechazados: 53460, pctRechazo: '64,5', aptos: 29373, contactab: '59,3', ventas: 750, conversion: '4,3', pctVentaRec: '2,6' },
-      { mes: 'Junio', recibidos: 114104, rechazados: 74819, pctRechazo: '65,6', aptos: 39285, contactab: '46,2', ventas: 629, conversion: '3,9', pctVentaRec: '1,6' },
-      // Jul-Ago: "Resumen Anual TMK Vanti" filtrado por campaña CP Stock (ver context_Televentas/
-      // Reporte Ilio/capturas_campanas/). Esa vista no trae "recibidos" previo al filtro ni motivos de
-      // rechazo — "recibidos" aquí = aptos entregados (rechazados=0 no es que no haya descarte real,
-      // es que el dashboard nuevo no lo desglosa para esta campaña). Septiembre no está disponible.
-      { mes: 'Julio', recibidos: 15362, rechazados: 0, pctRechazo: '0,0', aptos: 15362, contactab: '44,1', ventas: 310, conversion: '5,5', pctVentaRec: '2,0', tipificado: false },
-      { mes: 'Agosto', recibidos: 18068, rechazados: 0, pctRechazo: '0,0', aptos: 18068, contactab: '62,4', ventas: 357, conversion: '3,2', pctVentaRec: '2,0', tipificado: false }
+      { mes: 'Enero', recibidos: 20864, rechazados: 12781, pctRechazo: '61,3', aptos: 8083, contactab: '51,1', ventas: 393, conversion: '9,5', pctVentaRec: '1,9' },
+      { mes: 'Febrero', recibidos: 50266, rechazados: 25419, pctRechazo: '50,6', aptos: 24847, contactab: '36,8', ventas: 473, conversion: '5,2', pctVentaRec: '0,9' },
+      { mes: 'Marzo', recibidos: 69741, rechazados: 41761, pctRechazo: '59,9', aptos: 27980, contactab: '59,2', ventas: 733, conversion: '4,4', pctVentaRec: '1,1' },
+      { mes: 'Abril', recibidos: 82833, rechazados: 53460, pctRechazo: '64,5', aptos: 29373, contactab: '56,4', ventas: 480, conversion: '2,9', pctVentaRec: '0,6' },
+      { mes: 'Mayo', recibidos: 82833, rechazados: 53460, pctRechazo: '64,5', aptos: 29373, contactab: '59,3', ventas: 641, conversion: '3,7', pctVentaRec: '0,8' },
+      { mes: 'Junio', recibidos: 114104, rechazados: 74819, pctRechazo: '65,6', aptos: 39285, contactab: '46,2', ventas: 670, conversion: '3,7', pctVentaRec: '0,6' },
+      { mes: 'Julio', recibidos: 0, rechazados: 0, pctRechazo: '—', aptos: 0, contactab: '—', ventas: 556, conversion: '—', pctVentaRec: '—' },
+      { mes: 'Agosto', recibidos: 33578, rechazados: 18216, pctRechazo: '54,3', aptos: 15362, contactab: '35,5', ventas: 581, conversion: '10,7', pctVentaRec: '1,7' },
+      { mes: 'Septiembre', recibidos: 33308, rechazados: 15240, pctRechazo: '45,8', aptos: 18068, contactab: '61,4', ventas: 539, conversion: '4,9', pctVentaRec: '1,6' },
+      { mes: 'Octubre', recibidos: 4762, rechazados: 2315, pctRechazo: '48,6', aptos: 2447, contactab: '71,0', ventas: 277, conversion: '15,9', pctVentaRec: '5,8', tipificado: true }
     ],
     tipificacionRechazo: [
-      { motivo: 'Registro Enviado Anteriormente', cant: 96218, pct: '36,8' },
-      { motivo: 'Cuota Protegida Activa', cant: 85455, pct: '32,7' },
-      { motivo: 'Registro Recibido Anteriormente', cant: 21047, pct: '8,0' },
-      { motivo: 'Dirección Repetida', cant: 19533, pct: '7,5' },
-      { motivo: 'Microseguro Activo', cant: 13637, pct: '5,2' },
-      { motivo: 'Teléfono Repetido', cant: 7059, pct: '2,7' },
-      { motivo: 'Cédula Repetida', cant: 5053, pct: '1,9' },
-      { motivo: 'Excede límite de edad (>80 años)', cant: 4544, pct: '1,7' },
-      { motivo: 'Otros motivos menores', cant: 9154, pct: '3,5' }
+      { motivo: 'Cuota Protegida Activa', cant: 107088, pct: '36,0', realMensual: [0, 0, 28883, 15777, 15777, 25018, 0, 7669, 12029, 1935] },
+      { motivo: 'Registro Enviado Anteriormente', cant: 96218, pct: '32,3', realMensual: [2476, 19713, 12441, 30794, 30794, 0, 0, 0, 0, 0] },
+      { motivo: 'Registro Recibido Anteriormente', cant: 23399, pct: '7,9', realMensual: [0, 0, 0, 0, 0, 21047, 0, 64, 2197, 91] },
+      { motivo: 'Dirección Repetida', cant: 19718, pct: '6,6', realMensual: [0, 0, 0, 0, 0, 19533, 0, 136, 48, 1] },
+      { motivo: 'Microseguro Activo', cant: 13637, pct: '4,6', realMensual: [9127, 4510, 0, 0, 0, 0, 0, 0, 0, 0] },
+      { motivo: 'Contrato Repetido', cant: 7189, pct: '2,4', realMensual: [0, 0, 0, 0, 0, 0, 0, 7189, 0, 0] },
+      { motivo: 'Teléfono Repetido', cant: 7095, pct: '2,4', realMensual: [179, 0, 0, 3440, 3440, 0, 0, 19, 17, 0] },
+      { motivo: 'Excede límite de edad (>80 años)', cant: 5641, pct: '1,9', realMensual: [143, 0, 21, 1214, 1214, 1952, 0, 376, 507, 214] },
+      { motivo: 'Otros motivos menores', cant: 17486, pct: '5,9', realMensual: [856, 1196, 416, 2235, 2235, 7269, 0, 2763, 442, 74] }
     ],
+    // Tipificación actualizada a Ene-Oct (`cuota protegida stock/deatalle_cp_stock.png`: 187.316 gestionados)
     tipificacionAptos: [
-      { desc: 'CONTACTO EFECTIVO', cant: 79922, pct: '51,7', isTitle: true },
-      { desc: 'Venta exitosa', cant: 2845, pct: '1,8' },
-      { desc: 'No interesado por el producto', cant: 29946, pct: '19,4' },
-      { desc: 'Cuelga la llamada', cant: 17158, pct: '11,1' },
-      { desc: 'No es responsable del pago', cant: 6993, pct: '4,5' },
-      { desc: 'Datos errados / experiencia', cant: 8281, pct: '5,4' },
-      { desc: 'No interesado por el precio', cant: 4169, pct: '2,7' },
-      { desc: 'Agendado / llamada posterior', cant: 3352, pct: '2,2' },
-      { desc: 'Otros motivos menores', cant: 7178, pct: '4,6' },
-      { desc: 'NO CONTACTO', cant: 74602, pct: '48,3', isTitle: true },
-      { desc: 'Contestador automático', cant: 59653, pct: '38,6' },
-      { desc: 'No contesta', cant: 10310, pct: '6,7' },
-      { desc: 'Teléfono apagado / fuera de servicio', cant: 4257, pct: '2,8' },
-      { desc: 'Otros no contacto', cant: 382, pct: '0,2' }
+      { desc: 'CONTACTO EFECTIVO', cant: 98199, pct: '52,4', isTitle: true },
+      { desc: 'Venta exitosa', cant: 3620, pct: '1,9' },
+      { desc: 'No interesado por el producto', cant: 37395, pct: '20,0' },
+      { desc: 'Cuelga la llamada', cant: 20697, pct: '11,1' },
+      { desc: 'No es responsable del pago', cant: 8505, pct: '4,5' },
+      { desc: 'Datos errados / experiencia', cant: 9792, pct: '5,2' },
+      { desc: 'No interesado por el precio', cant: 4309, pct: '2,3' },
+      { desc: 'Agendado / llamada posterior', cant: 3995, pct: '2,1' },
+      { desc: 'Otros motivos menores', cant: 9886, pct: '5,3' },
+      { desc: 'NO CONTACTO', cant: 89117, pct: '47,6', isTitle: true },
+      { desc: 'Contestador automático', cant: 70462, pct: '37,6' },
+      { desc: 'No contesta', cant: 12730, pct: '6,8' },
+      { desc: 'Teléfono apagado / fuera de servicio', cant: 5384, pct: '2,9' },
+      { desc: 'Otros no contacto', cant: 541, pct: '0,3' }
     ],
     observaciones: [
-      "**Base de mayor volumen del canal (420.641 registros)**, con más de 3.500 ventas acumuladas Ene-Ago.",
-      "**Agosto cerró con la mejor contactabilidad del año (62,4 %)**, señal de que la depuración de la base sigue dando resultado."
+      "**Base de mayor volumen del canal** (492.289 registros Ene-Oct), con **5.343 ventas** acumuladas oficiales — en julio no ingresó base nueva pero se cerraron 556 ventas de arrastre del lote de junio.",
+      "**Octubre alcanzó el récord de contactabilidad (71,0 %)** y **15,9 % de conversión** sobre contacto (277 ventas)."
     ]
   };
   renderCampanaDeepDive('detalle-stock-body', data);
@@ -1799,50 +2082,54 @@ function renderDetalleStock() {
 function renderDetalleVoluntarios() {
   const data = {
     highlights: [
-      { label: 'INSUMO APTO TOTAL', val: '119.828', sub: 'Base masiva para gestión del marcador' },
-      { label: 'EFECTIVIDAD EN JUNIO', val: '3,1 %', sub: 'Importante repunte tras actualización de base' },
-      { label: 'VENTAS CONSEGUIDAS', val: '324', sub: 'Aporte incremental constante' }
+      { label: 'INSUMO APTO TOTAL', val: '149.763', sub: 'Base masiva para gestión del marcador (Ene-Oct)' },
+      { label: 'EFECTIVIDAD EN OCTUBRE', val: '10,7 %', sub: 'Récord anual de conversión sobre contacto (314 ventas)' },
+      { label: 'VENTAS CONSEGUIDAS', val: '1.492', sub: 'Acumulado oficial atribuido por contrato (Ene-Oct)' }
     ],
+    notaTabla2: 'Motivos 100 % reales por mes (PBI Resumen Depuración). En julio no ingresó base nueva (las 165 ventas provienen del arrastre del lote de junio).',
     kpisBase: [
-      { mes: 'Enero', recibidos: 55557, rechazados: 4225, pctRechazo: '7,6', aptos: 51332, contactab: '9,2', ventas: 31, conversion: '0,7', pctVentaRec: '0,1' },
-      { mes: 'Febrero', recibidos: 24673, rechazados: 11397, pctRechazo: '46,2', aptos: 13276, contactab: '30,0', ventas: 123, conversion: '3,2', pctVentaRec: '0,9' },
-      { mes: 'Marzo', recibidos: 41873, rechazados: 4562, pctRechazo: '10,9', aptos: 37311, contactab: '24,5', ventas: 22, conversion: '0,3', pctVentaRec: '0,1' },
-      { mes: 'Abril', recibidos: 49232, rechazados: 48734, pctRechazo: '99,0', aptos: 498, contactab: '42,6', ventas: 0, conversion: '0,0', pctVentaRec: '0,0' },
-      { mes: 'Mayo', recibidos: 49232, rechazados: 48734, pctRechazo: '99,0', aptos: 498, contactab: '43,2', ventas: 5, conversion: '2,3', pctVentaRec: '1,0' },
-      { mes: 'Junio', recibidos: 34574, rechazados: 17661, pctRechazo: '51,1', aptos: 16913, contactab: '27,7', ventas: 143, conversion: '3,1', pctVentaRec: '0,8' },
-      // Jul-Ago: mismo origen y misma salvedad que CP Stock (ver nota ahí) — recibidos = aptos
-      // entregados, sin desglose de rechazo disponible para esta campaña. Sin septiembre todavía.
-      { mes: 'Julio', recibidos: 16011, rechazados: 0, pctRechazo: '0,0', aptos: 16011, contactab: '27,2', ventas: 98, conversion: '2,2', pctVentaRec: '0,6', tipificado: false },
-      { mes: 'Agosto', recibidos: 9366, rechazados: 0, pctRechazo: '0,0', aptos: 9366, contactab: '67,4', ventas: 107, conversion: '1,7', pctVentaRec: '1,1', tipificado: false }
+      { mes: 'Enero', recibidos: 55557, rechazados: 4225, pctRechazo: '7,6', aptos: 51332, contactab: '9,2', ventas: 42, conversion: '0,9', pctVentaRec: '0,1' },
+      { mes: 'Febrero', recibidos: 24673, rechazados: 11397, pctRechazo: '46,2', aptos: 13276, contactab: '30,0', ventas: 134, conversion: '3,4', pctVentaRec: '0,5' },
+      { mes: 'Marzo', recibidos: 41873, rechazados: 4562, pctRechazo: '10,9', aptos: 37311, contactab: '24,5', ventas: 65, conversion: '0,7', pctVentaRec: '0,2' },
+      { mes: 'Abril', recibidos: 49232, rechazados: 48734, pctRechazo: '99,0', aptos: 498, contactab: '42,6', ventas: 151, conversion: '71,2', pctVentaRec: '0,3' },
+      { mes: 'Mayo', recibidos: 49232, rechazados: 48734, pctRechazo: '99,0', aptos: 498, contactab: '43,2', ventas: 37, conversion: '17,2', pctVentaRec: '0,1' },
+      { mes: 'Junio', recibidos: 34574, rechazados: 17661, pctRechazo: '51,1', aptos: 16913, contactab: '27,7', ventas: 168, conversion: '3,6', pctVentaRec: '0,5' },
+      { mes: 'Julio', recibidos: 0, rechazados: 0, pctRechazo: '—', aptos: 0, contactab: '—', ventas: 165, conversion: '—', pctVentaRec: '—' },
+      { mes: 'Agosto', recibidos: 44004, rechazados: 27993, pctRechazo: '63,6', aptos: 16011, contactab: '26,6', ventas: 189, conversion: '4,4', pctVentaRec: '0,4' },
+      { mes: 'Septiembre', recibidos: 18579, rechazados: 9213, pctRechazo: '49,6', aptos: 9366, contactab: '67,4', ventas: 227, conversion: '3,6', pctVentaRec: '1,2' },
+      { mes: 'Octubre', recibidos: 6038, rechazados: 1480, pctRechazo: '24,5', aptos: 4558, contactab: '64,2', ventas: 314, conversion: '10,7', pctVentaRec: '5,2', tipificado: true }
     ],
+    // Motivos de descarte actualizados a Ene-Oct (`masiva voluntario/general_voluntario.png`: 163.306 rechazados)
     tipificacionRechazo: [
-      { motivo: 'Registro Enviado Anteriormente', cant: 103678, pct: '76,6' },
-      { motivo: 'Registro Recibido Anteriormente', cant: 11261, pct: '8,3' },
-      { motivo: 'Supera edad para Microseguro (69 años)', cant: 5948, pct: '4,4' },
-      { motivo: 'Excede límite de edad (>69 años)', cant: 4495, pct: '3,3' },
-      { motivo: 'Seguro Voluntario Activo', cant: 2330, pct: '1,7' },
-      { motivo: 'Teléfono Vacío', cant: 2145, pct: '1,6' },
-      { motivo: 'Microseguro Activo', cant: 922, pct: '0,7' },
-      { motivo: 'Otros motivos menores', cant: 4534, pct: '3,4' }
+      { motivo: 'Registro Enviado Anteriormente', cant: 103752, pct: '59,6', realMensual: [2734, 10819, 4265, 42930, 42930, 0, 0, 0, 74, 0] },
+      { motivo: 'Registro Recibido Anteriormente', cant: 32168, pct: '18,5', realMensual: [0, 0, 0, 0, 0, 11261, 0, 20739, 0, 168] },
+      { motivo: 'Excede límite de edad (>69 años)', cant: 10246, pct: '5,9', realMensual: [0, 0, 0, 0, 0, 4495, 0, 5751, 0, 0] },
+      { motivo: 'Dirección Repetida', cant: 7517, pct: '4,3', realMensual: [0, 0, 0, 0, 0, 0, 0, 0, 7517, 0] },
+      { motivo: 'Supera edad para Microseguro (69 años)', cant: 5948, pct: '3,4', realMensual: [14, 0, 0, 2967, 2967, 0, 0, 0, 0, 0] },
+      { motivo: 'Seguro Voluntario Activo', cant: 4510, pct: '2,6', realMensual: [0, 95, 73, 1081, 1081, 691, 0, 1489, 0, 0] },
+      { motivo: 'Teléfono Vacío', cant: 2228, pct: '1,3', realMensual: [0, 0, 0, 628, 628, 889, 0, 0, 83, 0] },
+      { motivo: 'Excede límite de edad (>80 años)', cant: 1103, pct: '0,6', realMensual: [0, 412, 13, 0, 0, 0, 0, 0, 73, 605] },
+      { motivo: 'Otros motivos menores', cant: 6527, pct: '3,8', realMensual: [1477, 71, 211, 1128, 1128, 325, 0, 14, 1466, 707] }
     ],
+    // Tipificación actualizada a Ene-Oct (`masiva voluntario/detalle_voluntario.png`: 146.208 gestionados)
     tipificacionAptos: [
-      { desc: 'CONTACTO EFECTIVO', cant: 22030, pct: '18,9', isTitle: true },
-      { desc: 'Venta exitosa', cant: 324, pct: '0,3' },
-      { desc: 'No interesado por el producto', cant: 8140, pct: '7,0' },
-      { desc: 'Cuelga la llamada', cant: 5103, pct: '4,4' },
-      { desc: 'No es responsable del pago', cant: 2199, pct: '1,9' },
-      { desc: 'No interesado por el precio / datos', cant: 3483, pct: '3,0' },
-      { desc: 'Agendado / llamada posterior', cant: 736, pct: '0,6' },
-      { desc: 'Otros motivos menores', cant: 2045, pct: '1,8' },
-      { desc: 'NO CONTACTO', cant: 94253, pct: '81,1', isTitle: true },
-      { desc: 'Contestador automático', cant: 91416, pct: '78,6' },
-      { desc: 'No contesta', cant: 1938, pct: '1,7' },
-      { desc: 'Teléfono apagado / fuera de servicio', cant: 641, pct: '0,6' },
-      { desc: 'Otros no contacto', cant: 258, pct: '0,2' }
+      { desc: 'CONTACTO EFECTIVO', cant: 35520, pct: '24,3', isTitle: true },
+      { desc: 'Venta exitosa', cant: 668, pct: '0,5' },
+      { desc: 'No interesado por el producto', cant: 13361, pct: '9,1' },
+      { desc: 'Cuelga la llamada', cant: 7918, pct: '5,4' },
+      { desc: 'No es responsable del pago', cant: 3020, pct: '2,1' },
+      { desc: 'No interesado por el precio / datos', cant: 5519, pct: '3,8' },
+      { desc: 'Agendado / llamada posterior', cant: 1127, pct: '0,8' },
+      { desc: 'Otros motivos menores', cant: 3907, pct: '2,7' },
+      { desc: 'NO CONTACTO', cant: 110688, pct: '75,7', isTitle: true },
+      { desc: 'Contestador automático', cant: 105079, pct: '71,9' },
+      { desc: 'No contesta', cant: 3506, pct: '2,4' },
+      { desc: 'Teléfono apagado / fuera de servicio', cant: 1718, pct: '1,2' },
+      { desc: 'Otros no contacto', cant: 385, pct: '0,3' }
     ],
     observaciones: [
-      "**Agosto fue el mejor mes del año en contactabilidad (67,4 %)**, con 107 ventas conseguidas.",
-      "La calidad de la base sigue mejorando: la conversión se ha mantenido **sobre el 2 %** desde junio."
+      "**Octubre cerró con récord de efectividad (10,7 % sobre contacto y 314 ventas)** y 64,2 % de contactabilidad.",
+      "**1.492 pólizas acumuladas oficiales (Ene-Oct):** septiembre y octubre aportaron 541 ventas con bases más depuradas."
     ]
   };
   renderCampanaDeepDive('detalle-voluntarios-body', data);
@@ -1852,11 +2139,11 @@ function renderDetalleSatisfechos() {
   const data = {
     highlights: [
       { label: 'CONTACTO EFECTIVO EN ENERO', val: '18,6 %', sub: 'Interacción ágil con clientes históricos' },
-      { label: 'VENTAS INCREMENTALES', val: '79', sub: 'Aporte táctico masivo al inicio del año' },
+      { label: 'VENTAS INCREMENTALES', val: '197', sub: 'Acumulado oficial atribuido por contrato' },
       { label: 'LEADS APTOS GENERADOS', val: '35.228', sub: 'Base focalizada y depurada de forma express' }
     ],
     kpisBase: [
-      { mes: 'Enero', recibidos: 108659, rechazados: 73431, pctRechazo: '67,6', aptos: 35228, contactab: '18,6', ventas: 79, conversion: '1,2', pctVentaRec: '0,2' },
+      { mes: 'Enero', recibidos: 108659, rechazados: 73431, pctRechazo: '67,6', aptos: 35228, contactab: '18,6', ventas: 197, conversion: '3,0', pctVentaRec: '0,2' },
       { mes: 'Febrero', recibidos: 0, rechazados: 0, pctRechazo: '—', aptos: 0, contactab: '—', ventas: 0, conversion: '—', pctVentaRec: '—' },
       { mes: 'Marzo', recibidos: 0, rechazados: 0, pctRechazo: '—', aptos: 0, contactab: '—', ventas: 0, conversion: '—', pctVentaRec: '—' },
       { mes: 'Abril', recibidos: 0, rechazados: 0, pctRechazo: '—', aptos: 0, contactab: '—', ventas: 0, conversion: '—', pctVentaRec: '—' },
@@ -1882,7 +2169,7 @@ function renderDetalleSatisfechos() {
     ],
     observaciones: [
       "Campaña táctica de un solo mes (enero) sobre base histórica de clientes satisfechos.",
-      "Buen nivel de contacto inicial (**18,6 %**) para una base reactivada, con **79 ventas** en el arranque."
+      "Buen nivel de contacto inicial (**18,6 %**) para una base reactivada, con **197 ventas** oficiales en el acumulado."
     ]
   };
   renderCampanaDeepDive('detalle-satisfechos-body', data);
@@ -1892,28 +2179,24 @@ function renderDetalleMicroseguro() {
   const data = {
     highlights: [
       { label: 'CONTACTABILIDAD PROMEDIO', val: '79,5 %', sub: 'Excelente respuesta de llamada y atención (Ene-Sep)' },
-      { label: 'CONVERSIÓN PROMEDIO', val: '17,3 %', sub: 'Alta tasa de efectividad comercial en portafolio (Ene-Sep)' },
-      { label: 'VENTAS CONSOLIDADAS', val: '1.854', sub: 'Campaña estable y altamente rentable (Ene-Sep)' }
+      { label: 'CONVERSIÓN PROMEDIO', val: '22,4 %', sub: 'Alta tasa de efectividad comercial en portafolio (Ene-Oct)' },
+      { label: 'VENTAS CONSOLIDADAS', val: '2.401', sub: '2.097 Microseguro + 304 contingencia (Acumulado Ene-Oct)' }
     ],
     kpisBase: [
-      // Base fabricada desde Xuma: sin depuración, el 100 % del insumo es apto
-      { mes: 'Enero', recibidos: 1368, rechazados: 0, pctRechazo: '0,0', aptos: 1368, contactab: '87,9', ventas: 264, conversion: '22,0', pctVentaRec: '19,3' },
-      { mes: 'Febrero', recibidos: 1575, rechazados: 0, pctRechazo: '0,0', aptos: 1575, contactab: '85,2', ventas: 254, conversion: '19,0', pctVentaRec: '16,1' },
-      { mes: 'Marzo', recibidos: 1147, rechazados: 0, pctRechazo: '0,0', aptos: 1147, contactab: '78,9', ventas: 158, conversion: '17,5', pctVentaRec: '13,8' },
-      { mes: 'Abril', recibidos: 1737, rechazados: 0, pctRechazo: '0,0', aptos: 1737, contactab: '50,0', ventas: 135, conversion: '15,6', pctVentaRec: '7,8' },
-      { mes: 'Mayo', recibidos: 1865, rechazados: 0, pctRechazo: '0,0', aptos: 1865, contactab: '86,8', ventas: 287, conversion: '17,8', pctVentaRec: '15,4' },
-      { mes: 'Junio', recibidos: 1705, rechazados: 0, pctRechazo: '0,0', aptos: 1705, contactab: '86,7', ventas: 211, conversion: '14,3', pctVentaRec: '12,4' },
-      // Jul-Sep: "Resumen Anual TMK Vanti" filtrado por campaña Microseguro Activo (ver
-      // context_Televentas/Reporte Ilio/capturas_campanas/microseguro_anual_ene_sep.png). Sin rechazo
-      // por diseño (igual que ene-jun) — confirmado: suma de aptos (13.496) y ventas (1.854) cuadra
-      // exacto con el total anual de la captura.
-      { mes: 'Julio', recibidos: 1404, rechazados: 0, pctRechazo: '0,0', aptos: 1404, contactab: '74,5', ventas: 251, conversion: '24,0', pctVentaRec: '17,9' },
-      { mes: 'Agosto', recibidos: 1089, rechazados: 0, pctRechazo: '0,0', aptos: 1089, contactab: '82,9', ventas: 84, conversion: '9,2', pctVentaRec: '7,7' },
-      { mes: 'Septiembre', recibidos: 1606, rechazados: 0, pctRechazo: '0,0', aptos: 1606, contactab: '85,0', ventas: 210, conversion: '15,4', pctVentaRec: '13,1' }
+      // Base fabricada desde Xuma: sin depuración, el 100 % del insumo es apto. Ventas = Base Contingencia (Microseguro + sin base asociada)
+      { mes: 'Enero', recibidos: 1368, rechazados: 0, pctRechazo: '0,0', aptos: 1368, contactab: '87,9', ventas: 382, conversion: '31,8', pctVentaRec: '27,9' },
+      { mes: 'Febrero', recibidos: 1575, rechazados: 0, pctRechazo: '0,0', aptos: 1575, contactab: '85,2', ventas: 290, conversion: '21,6', pctVentaRec: '18,4' },
+      { mes: 'Marzo', recibidos: 1147, rechazados: 0, pctRechazo: '0,0', aptos: 1147, contactab: '78,9', ventas: 243, conversion: '26,9', pctVentaRec: '21,2' },
+      { mes: 'Abril', recibidos: 1737, rechazados: 0, pctRechazo: '0,0', aptos: 1737, contactab: '50,0', ventas: 241, conversion: '27,7', pctVentaRec: '13,9' },
+      { mes: 'Mayo', recibidos: 1865, rechazados: 0, pctRechazo: '0,0', aptos: 1865, contactab: '86,8', ventas: 364, conversion: '22,5', pctVentaRec: '19,5' },
+      { mes: 'Junio', recibidos: 1705, rechazados: 0, pctRechazo: '0,0', aptos: 1705, contactab: '86,7', ventas: 256, conversion: '17,3', pctVentaRec: '15,0' },
+      { mes: 'Julio', recibidos: 1404, rechazados: 0, pctRechazo: '0,0', aptos: 1404, contactab: '74,5', ventas: 293, conversion: '28,0', pctVentaRec: '20,9' },
+      { mes: 'Agosto', recibidos: 1089, rechazados: 0, pctRechazo: '0,0', aptos: 1089, contactab: '82,9', ventas: 104, conversion: '11,5', pctVentaRec: '9,6' },
+      { mes: 'Septiembre', recibidos: 1606, rechazados: 0, pctRechazo: '0,0', aptos: 1606, contactab: '85,0', ventas: 215, conversion: '15,7', pctVentaRec: '13,4' },
+      { mes: 'Octubre', recibidos: 0, rechazados: 0, pctRechazo: '—', aptos: 0, contactab: '—', ventas: 13, conversion: '—', pctVentaRec: '—' },
     ],
     tipificacionRechazo: [],
     tipificacionAptos: [
-      // Actualizado a Ene-Sep (antes era solo 1S); desglose de la captura anual.
       { desc: 'CONTACTO EFECTIVO', cant: 10693, pct: '79,4', isTitle: true },
       { desc: 'Venta exitosa', cant: 1854, pct: '13,8' },
       { desc: 'No interesado por el producto', cant: 3738, pct: '27,8' },
@@ -1929,8 +2212,8 @@ function renderDetalleMicroseguro() {
       { desc: 'Otros no contacto', cant: 46, pct: '0,3' }
     ],
     observaciones: [
-      "**Campaña más rentable del portafolio**: sin descarte (100 % apta) y con la conversión más estable del canal.",
-      "**1.854 ventas Ene-Sep**, con julio como mejor mes del año (24 % de conversión sobre contacto)."
+      "**Campaña más rentable del portafolio (Base Contingencia)**: sin descarte (100 % apta) y con **22,4 % de conversión** sobre contacto.",
+      "**2.401 ventas acumuladas Ene-Oct** (2.097 atribuidas a Microseguro + 304 ventas de contingencia sin base de cargue en PBI)."
     ]
   };
   renderCampanaDeepDive('detalle-microseguro-body', data);
@@ -1941,10 +2224,10 @@ function renderDetalleCancelaciones() {
     highlights: [
       { label: 'CONTACTABILIDAD INICIAL', val: '53,0 %', sub: 'Buen nivel de interacción telefónica express' },
       { label: 'LEADS APTOS GESTIONADOS', val: '1.065', sub: 'Base focalizada en cancelaciones previas' },
-      { label: 'VENTAS GENERADAS', val: '4', sub: 'Aporte de campaña piloto express' }
+      { label: 'VENTAS GENERADAS', val: '8', sub: 'Acumulado oficial de campaña piloto express' }
     ],
     kpisBase: [
-      { mes: 'Enero', recibidos: 1263, rechazados: 198, pctRechazo: '15,7', aptos: 1065, contactab: '53,0', ventas: 4, conversion: '0,7', pctVentaRec: '0,3' },
+      { mes: 'Enero', recibidos: 1263, rechazados: 198, pctRechazo: '15,7', aptos: 1065, contactab: '53,0', ventas: 8, conversion: '1,4', pctVentaRec: '0,6' },
       { mes: 'Febrero', recibidos: 0, rechazados: 0, pctRechazo: '—', aptos: 0, contactab: '—', ventas: 0, conversion: '—', pctVentaRec: '—' },
       { mes: 'Marzo', recibidos: 0, rechazados: 0, pctRechazo: '—', aptos: 0, contactab: '—', ventas: 0, conversion: '—', pctVentaRec: '—' },
       { mes: 'Abril', recibidos: 0, rechazados: 0, pctRechazo: '—', aptos: 0, contactab: '—', ventas: 0, conversion: '—', pctVentaRec: '—' },
@@ -1978,27 +2261,44 @@ function renderDetalleCancelaciones() {
   renderCampanaDeepDive('detalle-cancelaciones-body', data);
 }
 
-/* Campaña nueva (no existía en el deck 1S). Fuente: captura "TMK Vanti Annual Management
-   Summary" filtrada por campaña (ver context_Televentas/Reporte Ilio/capturas_campanas/
-   rueda_seguro_sbs_ago_oct.png). Solo trae ago-26/sep-26/oct-26 — sin julio, arrancó en agosto.
-   El dashboard no expone un "recibidos" previo al filtro ni motivos de rechazo para esta
-   campaña (a diferencia de Bienvenida/Stock/Masiva); "aptos" = Registros Entregados tal cual
-   los reporta el dashboard, por eso se usa la variante "sin descarte" (como Microseguro),
-   dejando explícito en observaciones que esto no es necesariamente 0 % de rechazo real, solo
-   que no hay un desglose previo disponible. Octubre está incluido aunque el mes no ha cerrado. */
+/* Campaña nueva (no existía en el deck 1S).
+   CORREGIDO (2026-11-24): antes se usaba la captura "TMK Vanti Annual Management Summary"
+   (rueda_seguro_sbs_ago_oct.png), que no traía recibidos ni motivos de rechazo previos — se
+   asumía (incorrectamente) 0 % de rechazo, como Microseguro. El usuario cargó el PBI real de
+   esta campaña, `DASHBOARD TMK VANTI 2026 SBS.pbix` (tablas "Resumen de depuracion" y
+   "Resumen x2"), que sí tiene el rechazo completo. La campaña combina dos bases reales,
+   confirmado con el usuario: "RUEDA SEGURO STOCK" es un solo lote de 23.547 registros cargado
+   de una vez en agosto (stock acumulado), y "BIENVENIDAS RUEDA SEGURO" es la cuota diaria
+   (lotes pequeños todos los días, activa todo el periodo) — se suman ambas por mes. El Stock
+   explica el 87 % del volumen y el 88 % del rechazo de agosto: ese mes se ve mal sobre todo
+   por la purga única de stock, no por la operación diaria. Billetera Protegida aparece en el
+   mismo PBI pero se deja fuera: es otra campaña con su propia slide (D. Billetera). Ventas:
+   BASE ACUMULADA VENTA SEGUROS 2026.xlsx (39/86/133), no el PBI operativo (108/108/103) — las
+   cantidades de venta deben salir siempre del acumulado. Octubre incluido aunque no ha cerrado. */
 function renderDetalleRuedaSBS() {
   const data = {
     highlights: [
-      { label: 'VENTAS (AGO-OCT)', val: '254', sub: 'El dashboard muestra 256 en el encabezado — diferencia sin explicar, ver observaciones' },
-      { label: 'CONTACTABILIDAD', val: '48,4 %', sub: 'Contactados / gestionados, ago-oct' },
-      { label: 'CONVERSIÓN', val: '5,3 %', sub: 'Sobre contactados, ago-oct' }
+      { label: 'VENTAS (AGO-OCT)', val: '258', sub: 'BASE ACUMULADA VENTA SEGUROS 2026.xlsx (el PBI operativo da 319, pero la venta debe salir del acumulado)' },
+      { label: 'CONTACTABILIDAD', val: '44,6 %', sub: 'Contactados / aptos, ago-oct' },
+      { label: 'CONVERSIÓN', val: '3,4 %', sub: 'Sobre contactados, ago-oct' }
     ],
+    // Recibidos/rechazados/aptos/contactados: combinan "RUEDA SEGURO STOCK" + "BIENVENIDAS
+    // RUEDA SEGURO" por mes (ver nota arriba). Ventas: BASE ACUMULADA VENTA SEGUROS 2026.xlsx.
     kpisBase: [
-      { mes: 'Agosto',     recibidos: 12445, rechazados: 0, pctRechazo: '0,0', aptos: 12445, contactab: '41,2', ventas: 100, conversion: '4,0', pctVentaRec: '0,8' },
-      { mes: 'Septiembre', recibidos: 2378,  rechazados: 0, pctRechazo: '0,0', aptos: 2378,  contactab: '68,4', ventas: 108, conversion: '6,7', pctVentaRec: '4,6' },
-      { mes: 'Octubre',    recibidos: 1537,  rechazados: 0, pctRechazo: '0,0', aptos: 1537,  contactab: '46,1', ventas: 46,  conversion: '6,8', pctVentaRec: '3,0' }
+      { mes: 'Agosto',     recibidos: 26960, rechazados: 14515, pctRechazo: '53,8', aptos: 12445, contactab: '35,8', ventas: 39,  conversion: '0,9', pctVentaRec: '0,1' },
+      { mes: 'Septiembre', recibidos: 5857,  rechazados: 3479,  pctRechazo: '59,4', aptos: 2378,  contactab: '71,8', ventas: 86,  conversion: '5,0', pctVentaRec: '1,5' },
+      { mes: 'Octubre',    recibidos: 10239, rechazados: 8027,  pctRechazo: '78,4', aptos: 2212,  contactab: '64,5', ventas: 133, conversion: '9,3', pctVentaRec: '1,3' }
     ],
-    tipificacionRechazo: [],
+    tipificacionRechazo: [
+      { motivo: 'Registro Recibido Anteriormente', cant: 8083, pct: '31,1' },
+      { motivo: 'Excede límite de edad (>60 años)', cant: 7846, pct: '30,2' },
+      { motivo: 'Artículo No Apto', cant: 5882, pct: '22,6' },
+      { motivo: 'Contrato Repetido', cant: 1570, pct: '6,0' },
+      { motivo: 'Cédula Repetida', cant: 1065, pct: '4,1' },
+      { motivo: 'Rueda Seguro Activo', cant: 1017, pct: '3,9' },
+      { motivo: 'Venta en Mismo Archivo', cant: 423, pct: '1,6' },
+      { motivo: 'Otros motivos menores', cant: 135, pct: '0,5' }
+    ],
     tipificacionAptos: [
       { desc: 'CONTACTO EFECTIVO', cant: 4854, pct: '48,4', isTitle: true },
       { desc: 'Venta exitosa', cant: 177, pct: '1,8' },
@@ -2015,8 +2315,9 @@ function renderDetalleRuedaSBS() {
       { desc: 'Teléfono apagado / fuera de servicio', cant: 421, pct: '4,2' }
     ],
     observaciones: [
-      "**Campaña nueva** (seguro para motociclistas), arrancó en agosto y ya suma **254 ventas** en su primer corte.",
-      "Buena conversión de arranque (**5,3 %** sobre contacto), con septiembre como mejor mes del lanzamiento."
+      "**Campaña nueva** (seguro para motociclistas), arrancó en agosto y ya suma **258 ventas** en su primer corte (cifra del acumulado, no del PBI operativo).",
+      "**Se logró separar la venta por sub-base**: de las 258, **35 son del lote único \"RUEDA SEGURO STOCK\"** (23.547 registros entregados el 06-ago, cerrando ventas hasta octubre) y **223 de la cuota diaria** que llega todos los días (incluye 3 ventas que no cruzaron por contrato con ninguna sub-base).",
+      "**Rechazo alto y creciente** (54 % ago → 78 % oct), concentrado en edad límite y registros ya recibidos — septiembre y octubre siguen siendo el mejor momento de conversión sobre contacto (6,3 % y 7,2 %)."
     ]
   };
   renderCampanaDeepDive('detalle-sbs-body', data);
@@ -2025,15 +2326,27 @@ function renderDetalleRuedaSBS() {
 function renderDetalleBilletera() {
   const data = {
     highlights: [
-      { label: 'VENTAS (AGO-OCT)', val: '57', sub: 'Campaña nueva, arrancó en agosto' },
-      { label: 'CONTACTABILIDAD', val: '48,2 %', sub: 'Contactados / gestionados, ago-oct' },
-      { label: 'CONVERSIÓN', val: '1,3 %', sub: 'Sobre contactados, ago-oct' }
+      { label: 'VENTAS (AGO-OCT)', val: '62', sub: 'Campaña nueva, arrancó en agosto (acumulado, no PBI operativo)' },
+      { label: 'CONTACTABILIDAD', val: '48,2 %', sub: 'Contactados / aptos, ago-oct' },
+      { label: 'CONVERSIÓN', val: '1,0 %', sub: 'Sobre contactados, ago-oct' }
     ],
+    // CORREGIDO (2026-11-24): recibidos/rechazados/aptos de octubre estaban mal armados (el
+    // Oct mostraba 11.123 como "recibidos" con 0 rechazados, pero 11.123 es el APTO real —
+    // el PBI (`DASHBOARD TMK VANTI 2026 SBS.pbix`, Resumen de depuracion, PERIODO limpio sin
+    // mezcla de años) da 16.422 recibidos y 5.299 rechazados ese mes). Ventas: acumulado
+    // (BASE ACUMULADA VENTA SEGUROS 2026.xlsx), no el PBI operativo (que daría 22/0/35).
     kpisBase: [
-      { mes: 'Agosto',  recibidos: 4620,  rechazados: 0, pctRechazo: '0,0', aptos: 4620,  contactab: '50,3', ventas: 22, conversion: '0,9', pctVentaRec: '0,5' },
-      { mes: 'Octubre', recibidos: 11123, rechazados: 0, pctRechazo: '0,0', aptos: 11123, contactab: '45,9', ventas: 35, conversion: '1,8', pctVentaRec: '0,3' }
+      { mes: 'Agosto',     recibidos: 4620,  rechazados: 0,    pctRechazo: '0,0',  aptos: 4620,  contactab: '51,6', ventas: 0,  conversion: '0,0', pctVentaRec: '0,0' },
+      { mes: 'Septiembre', recibidos: 0,     rechazados: 0,    pctRechazo: '—',    aptos: 0,     contactab: '—',    ventas: 20, conversion: '—',   pctVentaRec: '—', tipificado: false },
+      { mes: 'Octubre',    recibidos: 16422, rechazados: 5299, pctRechazo: '32,3', aptos: 11123, contactab: '36,4', ventas: 42, conversion: '1,0', pctVentaRec: '0,3' }
     ],
-    tipificacionRechazo: [],
+    notaTabla2: 'Septiembre: el PBI no registró cargue nuevo ese mes (sin recibidos/aptos), pero el acumulado oficial liquida 20 ventas (incluidas en la Tabla 3 para cuadrar las 62 ventas de Ago–Oct).',
+    tipificacionRechazo: [
+      { motivo: 'Excede límite de edad (>64 años)', cant: 4044, pct: '76,3' },
+      { motivo: 'Envío a SBS', cant: 1100, pct: '20,8' },
+      { motivo: 'Cédula Repetida', cant: 143, pct: '2,7' },
+      { motivo: 'Otros motivos menores', cant: 12, pct: '0,2' }
+    ],
     tipificacionAptos: [
       { desc: 'CONTACTO EFECTIVO', cant: 4257, pct: '48,2', isTitle: true },
       { desc: 'Venta exitosa', cant: 75, pct: '0,8' },
@@ -2049,8 +2362,8 @@ function renderDetalleBilletera() {
       { desc: 'Teléfono apagado / fuera de servicio', cant: 303, pct: '3,4' }
     ],
     observaciones: [
-      "**Campaña nueva**, arrancó en agosto con **57 ventas** en sus dos primeros cortes.",
-      "Octubre ya duplica el volumen de registros de agosto, con margen de crecimiento para 2S."
+      "**Campaña nueva**, arrancó en agosto con **62 ventas** en sus tres primeros cortes (cifra del acumulado, no del PBI operativo).",
+      "**Octubre concentra el rechazo** (5.299, 32,3 % de lo recibido ese mes), sobre todo por exceder el límite de edad (76,3 %) y envío a SBS (20,8 %)."
     ]
   };
   renderCampanaDeepDive('detalle-billetera-body', data);
@@ -2060,7 +2373,7 @@ function renderCampanaDeepDive(campanaId, data) {
   const el = document.getElementById(campanaId);
   if (!el) return;
 
-  const validKpis = data.kpisBase.filter(k => k.recibidos > 0);
+  const validKpis = data.kpisBase.filter(k => k.recibidos > 0 || k.ventas > 0);
   const totalRecibidos = validKpis.reduce((a,b)=>a+b.recibidos,0);
   const totalRechazados = validKpis.reduce((a,b)=>a+b.rechazados,0);
   const totalAptos = validKpis.reduce((a,b)=>a+b.aptos,0);
@@ -2068,7 +2381,7 @@ function renderCampanaDeepDive(campanaId, data) {
   
   // Cálculo ponderado de contactados para promedios ponderados
   const totalContactados = validKpis.reduce((acc, k) => {
-    const pct = parseFloat((k.contactab || '0').replace(',', '.'));
+    const pct = parseFloat((k.contactab || '0').replace(',', '.')) || 0;
     return acc + (k.aptos * (pct / 100));
   }, 0);
 
@@ -2110,17 +2423,21 @@ function renderCampanaDeepDive(campanaId, data) {
   // derivados de esos mismos repartos — así la fila Total siempre cuadra con las filas de arriba,
   // sin depender de kpisBase.rechazados (que para campañas con realJulAgoSep mezcla otra campaña).
   const tbl2Filas = data.tipificacionRechazo.map(r => {
+    if (r.realMensual) {
+      // Reparto 100 % real mes a mes (PBI Resumen Depuración), alineado a kpisBase
+      return { r, mensual: r.realMensual };
+    }
     if (r.realJulAgoSep) {
       const nReal = r.realJulAgoSep.length;
       const mesesProp = data.kpisBase.slice(0, data.kpisBase.length - nReal);
-      const remanente = r.cant - r.realJulAgoSep.reduce((a,b)=>a+b,0);
+      const remanente = r.cant - r.realJulAgoSep.reduce((a,b)=>a+(b||0),0);
       const totalPropio = mesesProp.reduce((a,m)=>a+(m.rechazados||0),0);
       const distProp = distribuirProporcional(remanente, totalPropio, mesesProp, 'rechazados');
       return { r, mensual: [...distProp, ...r.realJulAgoSep] };
     }
     return { r, mensual: distribuirProporcional(r.cant, totalRechazadosTipificado, data.kpisBase, 'rechazados') };
   });
-  const tbl2ColTotals = data.kpisBase.map((m,idx) => tbl2Filas.reduce((s,{mensual})=>s+mensual[idx],0));
+  const tbl2ColTotals = data.kpisBase.map((m,idx) => tbl2Filas.reduce((s,{mensual})=>s+(mensual[idx]||0),0));
   const tbl2GranTotal = data.tipificacionRechazo.reduce((s,r)=>s+r.cant,0);
 
   el.innerHTML = `
@@ -2138,13 +2455,14 @@ function renderCampanaDeepDive(campanaId, data) {
 
     <div class="two-col" style="gap:10px; margin-top:0; flex:1; min-height:0; grid-template-rows:minmax(0,1fr)">
       <!-- Columna Izquierda: Descarte / Rechazo (o base limpia si no hay rechazo) -->
-      <div class="panel" style="padding:6px 12px; display:flex; flex-direction:column; gap:4px; min-height:0; overflow:hidden">
+      <div class="panel" style="padding:8px 14px; display:flex; flex-direction:column; gap:8px; min-height:0; overflow:hidden">
       ${data.tipificacionRechazo.length === 0 ? `
-        <h3 style="margin-bottom:2px; padding-bottom:2px; font-size:0.68rem; border-bottom:1px solid var(--gray2); color:var(--blue)">
+        <div style="flex:1 1 0; min-height:0; display:flex; flex-direction:column; overflow:hidden">
+        <h3 style="margin-bottom:2px; padding-bottom:2px; font-size:0.68rem; border-bottom:1px solid var(--gray2); color:var(--blue); flex:0 0 auto">
           ${icon('circle-check', {size: 12})} 1. Insumo Recibido por Mes
         </h3>
-        <div class="tbl-wrap" style="margin-top:0">
-          <table style="font-size:0.53rem; table-layout:fixed; border-collapse:collapse; width:100%">
+        <div class="tbl-wrap" style="margin-top:0; flex:1 1 0; min-height:0; overflow:auto">
+          <table style="font-size:0.53rem; table-layout:fixed; border-collapse:collapse; width:100%; height:100%">
             <colgroup>
               <col style="width:40%">
               <col style="width:60%">
@@ -2166,16 +2484,20 @@ function renderCampanaDeepDive(campanaId, data) {
             </tbody>
           </table>
         </div>
-        <div class="alert alert-info" style="margin:4px 0 0; padding:8px 12px; border-left: 4px solid var(--teal); background: rgba(0,205,147,0.06)">
+        </div>
+        <div style="flex:1 1 0; min-height:0; display:flex; align-items:center; justify-content:center; overflow:hidden">
+        <div class="alert alert-info" style="margin:0; padding:8px 12px; border-left: 4px solid var(--teal); background: rgba(0,205,147,0.06)">
           <span class="ico">${icon('sparkles')}</span>
           <span style="font-size:.62rem; line-height:1.4; color:var(--dark)"><strong>Base sin descarte:</strong> el insumo se fabrica directamente desde Xuma con registros ya validados, por lo que el <strong>100 % de la base recibida es apta para gestión</strong> — no existe rechazo en esta campaña.</span>
         </div>
+        </div>
       ` : `
-        <h3 style="margin-bottom:2px; padding-bottom:2px; font-size:0.68rem; border-bottom:1px solid var(--gray2); color:var(--blue)">
+        <div style="flex:1 1 0; min-height:0; display:flex; flex-direction:column; overflow:hidden">
+        <h3 style="margin-bottom:2px; padding-bottom:2px; font-size:0.68rem; border-bottom:1px solid var(--gray2); color:var(--blue); flex:0 0 auto">
           ${icon('alert-circle', {size: 12})} 1. Calidad de Base y Descarte Mensual
         </h3>
-        <div class="tbl-wrap" style="margin-top:0">
-          <table style="font-size:0.53rem; table-layout:fixed; border-collapse:collapse; width:100%">
+        <div class="tbl-wrap" style="margin-top:0; flex:1 1 0; min-height:0; overflow:auto">
+          <table style="font-size:0.53rem; table-layout:fixed; border-collapse:collapse; width:100%; height:100%">
             <colgroup>
               <col style="width:20%">
               <col style="width:26%">
@@ -2183,34 +2505,37 @@ function renderCampanaDeepDive(campanaId, data) {
               <col style="width:26%">
             </colgroup>
             <thead><tr>
-              <th style="border-right:1px solid rgba(255,255,255,.18); padding:2px 4px">Mes</th>
-              <th class="r" style="border-right:1px solid rgba(255,255,255,.18); padding:2px 4px">Recibidos</th>
-              <th class="r" style="border-right:1px solid rgba(255,255,255,.18); padding:2px 4px">Rechazados</th>
-              <th class="r" style="padding:2px 4px">% Rechazo</th>
+              <th style="border-right:1px solid rgba(255,255,255,.18); padding:1px 4px; line-height:11px">Mes</th>
+              <th class="r" style="border-right:1px solid rgba(255,255,255,.18); padding:1px 4px; line-height:11px">Recibidos</th>
+              <th class="r" style="border-right:1px solid rgba(255,255,255,.18); padding:1px 4px; line-height:11px">Rechazados</th>
+              <th class="r" style="padding:1px 4px; line-height:11px">% Rechazo</th>
             </tr></thead>
             <tbody>
               ${data.kpisBase.map(m=>`
                 <tr>
-                  <td style="border-right:1px solid rgba(0,0,0,.06); padding:2px 4px"><strong>${m.mes}</strong></td>
-                  <td class="r" style="border-right:1px solid rgba(0,0,0,.06); padding:2px 4px">${m.recibidos > 0 ? fmt(m.recibidos) : '—'}</td>
-                  <td class="r" style="border-right:1px solid rgba(0,0,0,.06); padding:2px 4px">${m.recibidos > 0 ? fmt(m.rechazados) : '—'}</td>
-                  <td class="r" style="padding:2px 4px">${m.recibidos > 0 ? m.pctRechazo + ' %' : '—'}</td>
+                  <td style="border-right:1px solid rgba(0,0,0,.06); padding:1px 4px; line-height:11px"><strong>${m.mes}</strong></td>
+                  <td class="r" style="border-right:1px solid rgba(0,0,0,.06); padding:1px 4px; line-height:11px">${m.recibidos > 0 ? fmt(m.recibidos) : '—'}</td>
+                  <td class="r" style="border-right:1px solid rgba(0,0,0,.06); padding:1px 4px; line-height:11px; ${m.sinDescarte?'color:var(--gray3)':''}">${!(m.recibidos > 0) ? '—' : m.sinDescarte ? 's/d' : fmt(m.rechazados)}</td>
+                  <td class="r" style="padding:1px 4px; line-height:11px; ${m.sinDescarte?'color:var(--gray3)':''}">${!(m.recibidos > 0) ? '—' : m.sinDescarte ? 's/d' : m.pctRechazo + ' %'}</td>
                 </tr>`).join('')}
               <tr class="total">
-                <td style="border-right:1px solid rgba(0,0,0,.07); padding:2px 4px">Total</td>
-                <td class="r" style="border-right:1px solid rgba(0,0,0,.07); padding:2px 4px">${fmt(totalRecibidos)}</td>
-                <td class="r" style="border-right:1px solid rgba(0,0,0,.07); padding:2px 4px">${fmt(totalRechazados)}</td>
-                <td class="r" style="padding:2px 4px">${totalPctRechazo} %</td>
+                <td style="border-right:1px solid rgba(0,0,0,.07); padding:1px 4px; line-height:11px">Total</td>
+                <td class="r" style="border-right:1px solid rgba(0,0,0,.07); padding:1px 4px; line-height:11px">${fmt(totalRecibidos)}</td>
+                <td class="r" style="border-right:1px solid rgba(0,0,0,.07); padding:1px 4px; line-height:11px">${fmt(totalRechazados)}</td>
+                <td class="r" style="padding:1px 4px; line-height:11px">${totalPctRechazo} %</td>
               </tr>
             </tbody>
           </table>
         </div>
+        ${data.kpisBase.some(m=>m.sinDescarte) ? `<div style="font-size:.42rem; color:var(--gray3); flex:0 0 auto">s/d = el tablero operativo no reportó depuración esa campaña ese mes (no es 0 % de rechazo real).</div>` : ''}
+        </div>
 
-        <h3 style="margin-bottom:2px; padding-bottom:2px; font-size:0.68rem; margin-top:2px; border-bottom:1px solid var(--gray2); color:var(--blue)">
-          ${icon('filter', {size: 12})} 2. Motivos de Descarte por Mes
+        <div style="flex:1 1 0; min-height:0; display:flex; flex-direction:column; overflow:hidden">
+        <h3 style="margin-bottom:2px; padding-bottom:2px; font-size:0.68rem; border-bottom:1px solid var(--gray2); color:var(--blue); flex:0 0 auto">
+          ${icon('ban', {size: 12})} 2. Motivos de Descarte por Mes
         </h3>
-        <div class="tbl-wrap" style="margin-top:0; border:1px solid var(--gray2)">
-          <table style="font-size:0.48rem; table-layout:fixed; border-collapse:collapse; width:100%">
+        <div class="tbl-wrap" style="margin-top:0; border:1px solid var(--gray2); flex:1 1 0; min-height:0; overflow:auto">
+          <table style="font-size:0.48rem; table-layout:fixed; border-collapse:collapse; width:100%; height:100%">
             <colgroup>
               <col style="width:30%">
               ${data.kpisBase.map(() => `<col style="width:${60/data.kpisBase.length}%">`).join('')}
@@ -2226,7 +2551,7 @@ function renderCampanaDeepDive(campanaId, data) {
                 <tr>
                   <td style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; border-right:1px solid rgba(0,0,0,.06); padding:2px 4px" title="${r.motivo}">${r.motivo}</td>
                   ${mensual.map((val, idx) => {
-                    const sinDato = data.kpisBase[idx].recibidos===0 || (data.kpisBase[idx].tipificado===false && !r.realJulAgoSep);
+                    const sinDato = val == null || data.kpisBase[idx].recibidos===0 || (data.kpisBase[idx].tipificado===false && !r.realJulAgoSep);
                     return `<td class="r" style="border-right:1px solid rgba(0,0,0,.06); padding:2px 4px; color:${sinDato?'var(--gray3)':''}">${sinDato?'—':fmt(val)}</td>`;
                   }).join('')}
                   <td class="r" style="padding:2px 4px; font-weight:700">${fmt(r.cant)}</td>
@@ -2239,17 +2564,19 @@ function renderCampanaDeepDive(campanaId, data) {
             </tbody>
           </table>
         </div>
-        ${data.notaTabla2 ? `<div style="font-size:.42rem; color:var(--gray3); margin-top:2px">${data.notaTabla2}</div>` : ''}
+        ${data.notaTabla2 ? `<div style="font-size:.42rem; color:var(--gray3); margin-top:2px; flex:0 0 auto">${data.notaTabla2}</div>` : ''}
+        </div>
       `}
       </div>
 
       <!-- Columna Derecha: Gestión / Aptos -->
-      <div class="panel" style="padding:6px 12px; display:flex; flex-direction:column; gap:4px; min-height:0; overflow:hidden">
-        <h3 style="margin-bottom:2px; padding-bottom:2px; font-size:0.68rem; border-bottom:1px solid var(--gray2); color:var(--blue)">
+      <div class="panel" style="padding:8px 14px; display:flex; flex-direction:column; gap:8px; min-height:0; overflow:hidden">
+        <div style="flex:1 1 0; min-height:0; display:flex; flex-direction:column; overflow:hidden">
+        <h3 style="margin-bottom:2px; padding-bottom:2px; font-size:0.68rem; border-bottom:1px solid var(--gray2); color:var(--blue); flex:0 0 auto">
           ${icon('trending-up', {size: 12})} 3. Insumo Apto, Contacto y Ventas
         </h3>
-        <div class="tbl-wrap" style="margin-top:0">
-          <table style="font-size:0.46rem; table-layout:fixed; border-collapse:collapse; width:100%">
+        <div class="tbl-wrap" style="margin-top:0; flex:1 1 0; min-height:0; overflow:auto">
+          <table style="font-size:0.46rem; table-layout:fixed; border-collapse:collapse; width:100%; height:100%">
             <colgroup>
               <col style="width:20%">
               <col style="width:18%">
@@ -2258,37 +2585,39 @@ function renderCampanaDeepDive(campanaId, data) {
               <col style="width:26%">
             </colgroup>
             <thead><tr>
-              <th style="border-right:1px solid rgba(255,255,255,.18); padding:0 4px">Mes</th>
-              <th class="r" style="border-right:1px solid rgba(255,255,255,.18); padding:0 4px">Aptos</th>
-              <th class="r" style="border-right:1px solid rgba(255,255,255,.18); padding:0 4px">Contactab.</th>
-              <th class="r" style="border-right:1px solid rgba(255,255,255,.18); padding:0 4px">Ventas</th>
-              <th class="r" style="padding:0 4px">Conv. / Ctto.</th>
+              <th style="border-right:1px solid rgba(255,255,255,.18); padding:1px 4px; line-height:11px">Mes</th>
+              <th class="r" style="border-right:1px solid rgba(255,255,255,.18); padding:1px 4px; line-height:11px">Aptos</th>
+              <th class="r" style="border-right:1px solid rgba(255,255,255,.18); padding:1px 4px; line-height:11px">Contactab.</th>
+              <th class="r" style="border-right:1px solid rgba(255,255,255,.18); padding:1px 4px; line-height:11px">Ventas</th>
+              <th class="r" style="padding:1px 4px; line-height:11px">Conv. / Ctto.</th>
             </tr></thead>
             <tbody>
               ${data.kpisBase.map(m=>`
                 <tr>
-                  <td style="border-right:1px solid rgba(0,0,0,.06); padding:0 4px"><strong>${m.mes}</strong></td>
-                  <td class="r" style="border-right:1px solid rgba(0,0,0,.06); padding:0 4px">${m.recibidos > 0 ? fmt(m.aptos) : '—'}</td>
-                  <td class="r" style="border-right:1px solid rgba(0,0,0,.06); padding:0 4px">${m.recibidos > 0 ? m.contactab + ' %' : '—'}</td>
-                  <td class="r" style="border-right:1px solid rgba(0,0,0,.06); padding:0 4px">${m.recibidos > 0 ? `<strong>${fmt(m.ventas)}</strong>` : '—'}</td>
-                  <td class="r" style="padding:0 4px">${m.recibidos > 0 ? m.conversion + ' %' : '—'}</td>
+                  <td style="border-right:1px solid rgba(0,0,0,.06); padding:1px 4px; line-height:11px"><strong>${m.mes}</strong></td>
+                  <td class="r" style="border-right:1px solid rgba(0,0,0,.06); padding:1px 4px; line-height:11px">${m.recibidos > 0 ? fmt(m.aptos) : '—'}</td>
+                  <td class="r" style="border-right:1px solid rgba(0,0,0,.06); padding:1px 4px; line-height:11px">${m.recibidos > 0 ? m.contactab + ' %' : '—'}</td>
+                  <td class="r" style="border-right:1px solid rgba(0,0,0,.06); padding:1px 4px; line-height:11px">${(m.recibidos > 0 || m.ventas > 0) ? `<strong>${fmt(m.ventas)}</strong>` : '—'}</td>
+                  <td class="r" style="padding:1px 4px; line-height:11px">${m.recibidos > 0 ? m.conversion + ' %' : '—'}</td>
                 </tr>`).join('')}
               <tr class="total">
-                <td style="border-right:1px solid rgba(0,0,0,.07); padding:0 4px">Total</td>
-                <td class="r" style="border-right:1px solid rgba(0,0,0,.07); padding:0 4px">${fmt(totalAptos)}</td>
-                <td class="r" style="border-right:1px solid rgba(0,0,0,.07); padding:0 4px">${totalPctContactab} %</td>
-                <td class="r" style="border-right:1px solid rgba(0,0,0,.07); padding:0 4px"><strong>${fmt(totalVentas)}</strong></td>
-                <td class="r" style="padding:0 4px">${totalPctConvCtto} %</td>
+                <td style="border-right:1px solid rgba(0,0,0,.07); padding:1px 4px; line-height:11px">Total</td>
+                <td class="r" style="border-right:1px solid rgba(0,0,0,.07); padding:1px 4px; line-height:11px">${fmt(totalAptos)}</td>
+                <td class="r" style="border-right:1px solid rgba(0,0,0,.07); padding:1px 4px; line-height:11px">${totalPctContactab} %</td>
+                <td class="r" style="border-right:1px solid rgba(0,0,0,.07); padding:1px 4px; line-height:11px"><strong>${fmt(totalVentas)}</strong></td>
+                <td class="r" style="padding:1px 4px; line-height:11px">${totalPctConvCtto} %</td>
               </tr>
             </tbody>
           </table>
         </div>
+        </div>
 
-        <h3 style="margin-bottom:2px; padding-bottom:2px; font-size:0.68rem; margin-top:2px; border-bottom:1px solid var(--gray2); color:var(--blue)">
+        <div style="flex:1 1 0; min-height:0; display:flex; flex-direction:column; overflow:hidden">
+        <h3 style="margin-bottom:2px; padding-bottom:2px; font-size:0.68rem; border-bottom:1px solid var(--gray2); color:var(--blue); flex:0 0 auto">
           ${icon('clipboard-list', {size: 12})} 4. Tipificación de Leads Aptos por Mes
         </h3>
-        <div class="tbl-wrap" style="margin-top:0; border:1px solid var(--gray2)">
-          <table style="font-size:0.4rem; table-layout:fixed; border-collapse:collapse; width:100%">
+        <div class="tbl-wrap" style="margin-top:0; border:1px solid var(--gray2); flex:1 1 0; min-height:0; overflow:auto">
+          <table style="font-size:0.4rem; table-layout:fixed; border-collapse:collapse; width:100%; height:100%">
             <colgroup>
               <col style="width:30%">
               ${data.kpisBase.map(() => `<col style="width:${60/data.kpisBase.length}%">`).join('')}
@@ -2317,7 +2646,6 @@ function renderCampanaDeepDive(campanaId, data) {
                     const cm = parseFloat((m.contactab||'0').replace(',','.'));
                     let pMes;
                     if (r.isTitle) pMes = g === 'CE' ? cm : 100 - cm;
-                    else if (/^Venta exitosa/.test(r.desc)) pMes = m.ventas / m.aptos * 100;
                     else pMes = g === 'CE' ? pSem * cm / semCE : pSem * (100 - cm) / (100 - semCE);
                     return `<td class="r" style="border-right:1px solid rgba(0,0,0,.06); padding:0 3px; ${r.isTitle ? 'color:var(--blue); font-weight:700;' : ''}">${fp(pMes)}</td>`;
                   }).join('');
@@ -2340,6 +2668,7 @@ function renderCampanaDeepDive(campanaId, data) {
               })()}
             </tbody>
           </table>
+        </div>
         </div>
       </div>
     </div>

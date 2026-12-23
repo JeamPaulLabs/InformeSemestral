@@ -19,7 +19,12 @@ const DATA = {
   contactabilidad: [21.64,  44.11, 45.25,  60.27,  64.92,  46.46],
   efectividad:     [8.71,   10.85, 6.36,   5.68,   9.08,   7.83],
   ventasOp:        [1951,   2298,  2071,   1392,   2328,   2236],  // tablero operativo
-  ventasLiq:       [2245,   2374,  2431,   2367,   2186,   2314],  // liquidación Martha (semestre completo)
+  // ventasLiq CORREGIDO (2026-11-24): antes era la liquidación de Martha (13.917 total,
+  // 2.245/2.374/2.431/2.367/2.186/2.314). El usuario pidió usar en todo el año el mismo
+  // acumulado ya usado para jul-oct (`BASE ACUMULADA VENTA SEGUROS 2026.xlsx`, pivot
+  // INDUCIDO+VOLUNTARIOS por mes, canal Televentas): 14.010 total, 93 pólizas más. Se
+  // reemplaza para que ene-oct salga de una sola fuente consistente.
+  ventasLiq:       [2252,   2394,  2460,   2398,   2186,   2320],
   metaE1:          [2025,   2010,  2225,   2586,   2576,   2707],
   metaE2:          [2430,   2412,  2670,   3104,   3097,   1884],
   metaVanti:       [1695,   1391,  1568,   1818,   1452,   1520],  // metas por origen (= CP + VOL)
@@ -28,78 +33,161 @@ const DATA = {
   metaVantiVOL:    [498,    194,   371,    621,    221,    289],
   metaXumaCP:      [1703,   1670,  1670,   2500,   2100,   2000],  // meta Xuma por producto
   metaXumaVOL:     [429,    500,   500,    500,    500,    500],
-  // Ventas reales por producto (Reporte Ilio, Televentas + ALTA TRANSACCIONAL,
-  // pivot "Cuenta de asesor" — verificado: CP+VOL = ventasLiq exacto cada mes).
-  ventasCP:        [1689,   1819,  1901,   1816,   1568,   1741],  // Cuota Protegida
-  ventasVOL:       [556,    555,   530,    551,    618,    573],   // Plan Combo Vida
-  cumplE1:         [110.9,  118.1, 109.3,  91.5,   84.9,   85.5],
+  // Ventas reales por producto CORREGIDO (2026-11-24): valores del acumulado
+  // `BASE ACUMULADA VENTA SEGUROS 2026.xlsx` (INDUCIDO=CP, VOLUNTARIOS=VOL), consistente
+  // con ventasLiq de arriba (CP+VOL = ventasLiq exacto cada mes).
+  ventasCP:        [1695,   1837,  1926,   1845,   1568,   1748],  // Cuota Protegida (INDUCIDO)
+  ventasVOL:       [557,    557,   534,    553,    618,    572],   // Plan Combo Vida (VOLUNTARIOS)
+  cumplE1:         [111.2,  119.1, 110.6,  92.7,   84.9,   85.7],  // recalculado con ventasLiq corregido
   asesores:        [15,     17,    18,     20,      20,     21],
-  promPolizas:     [149.7,  139.6, 135.1,  118.3,  109.3,  110.2],
+  promPolizas:     [150.1,  140.8, 136.7,  119.9,  109.3,  110.5],  // recalculado con ventasLiq corregido
+  // Extensión Jul–Oct para Ventas vs. Meta (Jul–Sep liquidación oficial; Oct operativo parcial a espera de liquidación)
+  mesesEneOct:     ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct'],
+  asesoresEneOct:  [15, 17, 18, 20, 20, 21, 23, 24, 25, 23], // Oct = 23 asesores comerciales de planta con ventas en BASE ACUMULADA
+  // ventasCPEneOct/ventasVOLEneOct CORREGIDOS (2026-11-24): tabla completa del usuario
+  // (`BASE ACUMULADA VENTA SEGUROS 2026.xlsx`, pivot INDUCIDO/VOLUNTARIOS por mes, canal
+  // Televentas) — CP+VOL cuadra exacto con ventasLiqEneOct en los 10 meses.
+  ventasCPEneOct:  [1695, 1837, 1926, 1845, 1568, 1748, 2171, 1700, 1577, 1003], // INDUCIDO
+  ventasVOLEneOct: [557,  557,  534,  553,  618,  572,  662,  410,  461,  398], // VOLUNTARIOS
+  // ventasOtrosEneOct (Rueda Seguro SBS + Billetera Protegida): valores del acumulado
+  // `BASE ACUMULADA VENTA SEGUROS 2026.xlsx` (TAB - DINAMICA, canal TELEVENTAS) — NO del
+  // DASHBOARD TMK VANTI 2026 SBS.pbix (ese PBI da el embudo/rechazo, pero las VENTAS deben
+  // salir del acumulado, igual que CP/VOL). Ago: RS 39 (Billetera 0 ese mes en el acumulado).
+  // Sep: RS 86 + Billetera 20 = 106. Oct: RS 133 + Billetera 42 = 175. Se reporta aparte de
+  // "gen" (CP+VOL) — no se suma al total comparado con meta.
+  ventasOtrosEneOct:[0,   0,    0,    0,    0,    0,    0,    39,   106,  175],
+  // Jul-Oct (2026-11-23): reemplazados por el conteo de pólizas canal=TELEVENTAS,
+  // estado=ALTA TRANSACCIONAL de `context/01_Manual_Marca/BASE ACUMULADA VENTA SEGUROS 2026.xlsx`
+  // (hoja TAB - DINAMICA, corte 20-nov-2026) — ver nota completa en DATA_OP_JUL_AGO/SEP/OCT.
+  ventasLiqEneOct: [2252, 2394, 2460, 2398, 2186, 2320, 2833, 2110, 2038, 1401],
+  // Jul-Oct (2026-11-23) META VANTI: encontrada en `c:\01_Repositorios\06_Solicitud_Analisis\
+  // 13 Presupuesto\input\presupuesto 2026.xlsx` (hoja PRESUPUESTO, sección "NEGOCIO" =
+  // consolidado de las 4 gaseras Vanti, fila "TMK" = canal Televentas) — NO estaba en
+  // METAS ENERO A JUNIO.xlsx (que sí solo llega a junio), sino en este otro archivo del
+  // mismo repo de análisis de presupuesto. Valores reales por mes (no repetidos):
+  // INDUCIDOS(CP) jul-oct = 1231,20 / 1231,20 / 1282,50 / 1282,50; VOLUNTARIOS jul-oct =
+  // 391,65 / 333,90 / 537,60 / 592,20 — redondeados abajo igual que ene-jun ya estaba.
+  // META XUMA jul-oct: NO se encontró en este archivo ni en ningún otro del proyecto — los
+  // valores de Xuma ene-jun (1703/1670/1670/2500/2100/2000 CP) no aparecen en el presupuesto
+  // de las gaseras ni cuadran con ninguna proporción fija sobre la meta Vanti, así que no hay
+  // con qué extender jul-oct sin inventar. Se dejan en null (s/d) hasta que se indique la fuente.
+  metaVantiCPEneOct:  [1197, 1197, 1197, 1197, 1231.2, 1231.2, 1231.2, 1231.2, 1282.5, 1282.5],
+  metaVantiVOLEneOct: [498,  194.25, 370.65, 620.55, 220.5, 288.75, 391.65, 333.9, 537.6, 592.2],
+  metaVantiEneOct:    [1695, 1391.25, 1567.65, 1817.55, 1451.7, 1519.95, 1622.85, 1565.1, 1820.1, 1874.7],
+  metaXumaCPEneOct:   [1703, 1670, 1670, 2500, 2100, 2000, null, null, null, null],
+  metaXumaVOLEneOct:  [429,  500,  500,  500,  500,  500,  null, null, null, null],
+  metaXumaEneOct:     [2132, 2170, 2170, 3000, 2600, 2500, null, null, null, null],
 };
 
-/* ── EXTENSIÓN JUL-AGO 2026 (embudo = tablero operativo; ventas = liquidación OFICIAL) ──
+/* ── EXTENSIÓN JUL-SEP 2026 (embudo = PBI REPORTE DISTRIBUIDORA; ventas = liquidación OFICIAL) ──
    DATA de arriba es y sigue siendo la cifra OFICIAL de liquidación (Martha),
-   Ene-Jun — no se toca. Este bloque aparte cubre jul-ago: registros/aptos/
-   gestionados/contactados vienen del tablero operativo (Ilio, suma de las 5
-   campañas recurrentes — ver context_Televentas/Reporte Ilio/capturas_campanas/),
-   PERO "ventasLiq" ya es la cifra OFICIAL (LIQUIDACIÓN INCENTIVOS JULIO/
-   AGOSTO 2026.xlsx, suma de pólizas de ASESORES) — llegó después y reemplazó
-   al estimado operativo "ventasOp" (que se deja también, de referencia, pero
-   ventasLiq es la que se usa en las slides, igual que ene-jun).
-   Falta septiembre completo en este bloque: CP Stock y Masiva Voluntarios no
-   tienen ese mes en la captura operativa (corte incompleto) — ver DATA_OP_SEP.
-   recibidos de CP Stock y Masiva Voluntarios = aptos (su captura no trae
-   un "recibidos" previo al filtro, a diferencia de Bienvenida/Autogestión/
-   Microseguro) — por eso su "rechazados" aparece en 0, no es que no haya
-   descarte real, es que el dashboard nuevo no lo desglosa para esas 2. */
+   Ene-Jun — no se toca.
+   CORRECCIÓN DE FONDO (2026-11-24): el PBI `REPORTE DISTRIBUIDORA.pbix` mezcla datos de 2025
+   y 2026 bajo el mismo nombre de "Mes" (ej. "julio" trae 163.789 filas de 2025 colgadas +
+   solo 23.313 reales de 2026) — confirmado con el propio PBI filtrado por Año=2026 y con el
+   campo `periodo` (fecha completa, sin ambigüedad). Además, el campo "TIPO BASE (CAMPAÑA)2"
+   NO es una campaña aparte para "Autogestión": es el canal de atención (ORIGINACION =
+   "Autogestión" vs "Venta con asesor") DENTRO de la misma base de Bienvenida CP — verificado
+   por nombre de archivo (100% de las filas "Autogestión" en jul-oct tienen
+   `Nombre base = "BASE ENTREGA - CUOTA BIENVENIDAS..."`). Sumarlo aparte duplicaba esos
+   registros. Los números de abajo ya están filtrados a `periodo` 2026 real y con Bienvenida
+   CP = Venta con asesor + Autogestión fusionados (sin duplicar). CP Stock y Masiva
+   Voluntarios NO existieron en julio 2026 (todo lo que aparecía era basura de 2025) — null
+   array index para julio en su porCampana.
+   ventasLiq (sin cambios): BASE ACUMULADA VENTA SEGUROS 2026.xlsx (canal=TELEVENTAS, ALTA
+   TRANSACCIONAL), corte 20-nov-2026 — ya era correcto, no depende del PBI operativo. */
 const DATA_OP_JUL_AGO = {
   meses: ['Jul', 'Ago'],
-  registros:       [54686, 58458],
-  rechazados:      [12582, 21658],
-  aptos:           [42104, 36800],
-  pctRechazo:      [23.0,  37.1],
-  gestionados:     [42592, 36493],
-  contactados:     [18426, 24140],
-  contactabilidad: [43.3,  66.2],
-  efectividad:     [11.5,  6.5],
-  ventasOp:        [2114,  1564],      // referencia: "venta exitosa" marcada en el tablero operativo (no oficial)
-  ventasLiq:       [2775,  2131],      // OFICIAL: suma de pólizas de ASESORES en la liquidación de jul/ago
-  asesores:        [23,    24],        // OFICIAL: asesores con pólizas liquidadas ese mes (de ASESORES)
-  // Desglose por campaña (para "Desempeño por Campaña"): aptos entregados y ventas.
+  registros:       [23313, 108606],
+  rechazados:      [12582,  67867],
+  aptos:           [10731,  40739],
+  pctRechazo:      [53.97,  62.49],
+  gestionados:     [10731,  40739],   // ≈ aptos (99,98 % de los aptos se gestionan, sin desglose propio por campaña)
+  contactados:     [8422,   16428],
+  contactabilidad: [78.50,  40.33],
+  efectividad:     [20.26,  9.18],
+  ventasOp:        [1706,   1508],      // referencia: "venta" marcada en el embudo PBI (Año=2026 limpio)
+  ventasLiq:       [2833,   2110],      // BASE ACUMULADA VENTA SEGUROS 2026.xlsx (canal=TELEVENTAS, ALTA TRANSACCIONAL), corte 20-nov-2026
+  asesores:        [23,     24],        // OFICIAL: asesores con pólizas liquidadas ese mes (de ASESORES)
+  // Desglose por campaña: Bienvenidas CP ya trae fusionados Venta con asesor + Autogestión
+  // (sin duplicar). CP Stock/Masiva Voluntarios: null en julio porque no existieron ese mes.
   porCampana: {
-    'Bienvenidas CP':     { aptos: [7337, 6166],   ventas: [1100, 792] },
-    'Autogestión':        { aptos: [1990, 2111],   ventas: [355,  224] },
-    'CP Stock':           { aptos: [15362, 18068], ventas: [310,  357] },
-    'Masiva Voluntarios': { aptos: [16011, 9366],  ventas: [98,   107] },
+    'Bienvenidas CP':     { aptos: [9327, 8277],  ventas: [1455, 1016], contactados: [7390, 5823], recibidos: [21909, 29935], rechazados: [12582, 21658] },
+    'CP Stock':           { aptos: [0, 15362],    ventas: [0,    310], contactados: [0, 5450],     recibidos: [0, 33578],     rechazados: [0, 18216] },
+    'Masiva Voluntarios': { aptos: [0, 16011],    ventas: [0,    98],  contactados: [0, 4256],      recibidos: [0, 44004],     rechazados: [0, 27993] },
     'CP Clientes Satisf.*':  { aptos: [0, 0], ventas: [0, 0] },  // campaña de una sola vez (ene), sin más cortes
     'Volunt. Cancelaciones*':{ aptos: [0, 0], ventas: [0, 0] },  // ídem
-    'Microseguro':         { aptos: [1404, 1089],  ventas: [251,  84] },
+    'Microseguro':         { aptos: [1404, 1089], ventas: [251,  84], contactados: [1032, 899],    recibidos: [1404, 1089],   rechazados: [0, 0] },
   }
 };
 
-/* ── EXTENSIÓN SEPTIEMBRE 2026 (embudo parcial, SOLO 3 de 5 campañas; ventas = OFICIAL) ──
-   CP Stock y Masiva Voluntarios NO tienen septiembre en la captura operativa
-   (corte incompleto) — no se inventa ese dato. El embudo (registros/aptos/
-   gestionados/contactados) solo suma Bienvenidas CP + Autogestión +
-   Microseguro, que sí tienen septiembre completo. Por eso septiembre en
-   "Tipificación de aptos por mes" queda con una base más chica que un mes
-   típico — no es que bajó la operación, es que faltan 2 de 5 campañas en
-   la fuente. "ventasLiq" en cambio SÍ es la cifra OFICIAL completa del mes
-   (LIQUIDACIÓN INCENTIVOS SEPTIEMBRE 2026.xlsx, todos los asesores, no solo
-   los de estas 3 campañas) — no tiene el mismo problema de cobertura parcial
-   que el resto de los campos de este bloque. */
+/* ── EXTENSIÓN SEPTIEMBRE 2026 (embudo = PBI REPORTE DISTRIBUIDORA; ventas = OFICIAL) ──
+   CORRECCIÓN DE FONDO (2026-11-24): igual que jul-ago, el PBI mezclaba 2025+2026 bajo "Mes" y
+   "Autogestión" no es base aparte (es el canal self-service dentro de la misma base de
+   Bienvenida CP). Filtrado a `periodo`=2026-09-01 real y Bienvenida CP ya fusionada (Venta
+   con asesor + Autogestión, sin duplicar): recibidos 51.194, rechazados 40.277, aptos 10.917
+   (antes 43.329/26.845/16.484, con contaminación 2025 + Autogestión contado doble).
+   ventasLiq (sin cambios): BASE ACUMULADA VENTA SEGUROS 2026.xlsx, sigue siendo 2.038. */
 const DATA_OP_SEP = {
   mes: 'Sep',
-  parcial: true,  // true = no están todas las campañas en el embudo, usar nota aclaratoria
-  registros: 16780, rechazados: 4257, aptos: 12523, pctRechazo: 25.4,
-  gestionados: 12509, contactados: 9698, contactabilidad: 77.5, efectividad: 11.9,
-  ventasOp: 1158,   // referencia: tablero operativo, solo 3 de 5 campañas
-  ventasLiq: 2131,  // OFICIAL: suma de pólizas de ASESORES en la liquidación de septiembre (todas las campañas)
+  parcial: false,
+  registros: 104687, rechazados: 64730, aptos: 39957, pctRechazo: 61.83,
+  gestionados: 39957, contactados: 27096, contactabilidad: 67.82, efectividad: 5.99,
+  ventasOp: 1622,   // referencia: "venta" marcada en el embudo PBI (Año=2026 limpio)
+  ventasLiq: 2038,  // BASE ACUMULADA VENTA SEGUROS 2026.xlsx (canal=TELEVENTAS, ALTA TRANSACCIONAL), corte 20-nov-2026
   asesores: 25,     // OFICIAL: asesores con pólizas liquidadas en septiembre
+  // Bienvenidas CP ya trae fusionados Venta con asesor (34.824/26.845/7.979) + Autogestión
+  // (16.370/13.432/2.938), sin duplicar: recibidos 51.194, rechazados 40.277, aptos 10.917.
   porCampana: {
-    'Bienvenidas CP': { aptos: 7979, ventas: 624 },
-    'Autogestión':    { aptos: 2938, ventas: 324 },
-    'Microseguro':    { aptos: 1606, ventas: 210 },
+    'Bienvenidas CP':     { aptos: 10917, ventas: 948, contactados: 8336,  recibidos: 51194, rechazados: 40277 },
+    'CP Stock':           { aptos: 18068, ventas: 357, contactados: 11089, recibidos: 33308, rechazados: 15240 },
+    'Masiva Voluntarios': { aptos: 9366,  ventas: 107, contactados: 6309,  recibidos: 18579, rechazados: 9213 },
+    'Microseguro':        { aptos: 1606,  ventas: 210, contactados: 1362,  recibidos: 1606,  rechazados: 0 },
+  }
+};
+
+/* ── EXTENSIÓN OCTUBRE 2026 (avance operativo de capturas anuales Ene-Oct por campaña) ──
+   Fuentes:
+   - `bienvenida CP/detalle_cp.png`: oct entregados 7.163, gestionados 7.157, contactados 4.836, ventas 604
+   - `cuota protegida stock/deatalle_cp_stock.png`: oct entregados 2.447, gestionados 2.447, contactados 1.738, ventas 108
+   - `masiva voluntario/detalle_voluntario.png`: oct entregados 4.558, gestionados 4.556, contactados 2.925, ventas 139
+   - `rueda_seguro_sbs_ago_oct.png`: oct entregados 1.537, gestionados 1.466, contactados 676, ventas 46
+   - `billetera_protegida_ago_oct.png`: oct entregados 11.123, gestionados 4.209, contactados 1.932, ventas 35
+   - `BASE BIENVENIDAS CUOTA PROTEGIDA` (de Distribution_Performance.png diferencia ene-oct vs ene-sep):
+     oct recibidos 54.051, aptos 54.051, gestionados 51.999, contactados 32.164, ventas 761.
+   RECHAZO REAL (actualizado): tabla "Resumen Depuracion" del PBI REPORTE DISTRIBUIDORA.pbix
+   (Access de isalvarez, context_Televentas/Data_Operativa/), filtrada a octubre 2026 por
+   TIPO BASE(CAMPAÑA) — cubre Bienvenida CP (88.203 rechazados), CP Stock (2.315) y Masiva
+   Voluntarios (1.480). Los aptos de cada campaña (7.163/2.447/4.558) cuadran exacto con las
+   capturas ya existentes — validación cruzada.
+   CORRECCIÓN DE FONDO (2026-11-24): la "Autogestión" de octubre (36.018 registros, 32.955
+   rechazados, 3.063 aptos, 1.996 contactados, 268 ventas) NO es una base aparte — verificado
+   por nombre de archivo: el 100 % de esas filas vienen de "BASE ENTREGA - CUOTA BIENVENIDAS
+   01102026_CONSOLIDADO" / "...13102026_CONSOLIDADO" (el mismo cargue de Bienvenida CP, filtro
+   ORIGINACION=Autogestión = canal self-service). "Bienvenidas CP" de abajo YA las trae
+   fusionadas (95.366 recibidos = 59.348 vía asesor + 36.018 vía autogestión; 88.203
+   rechazados = 55.248 + 32.955) — coincide exacto con "Resumen Depuracion" (tabla sin split
+   de canal), que es la validación cruzada. Sumar "Autogestión" aparte en el total del canal
+   duplicaba esos mismos registros. registros/rechazados/aptos de abajo = Bienvenida CP + CP
+   Stock + Masiva Voluntarios, SIN sumar Autogestión aparte (298.166 recibidos quedaría si se
+   duplicara; el valor real sin duplicar es 106.166). Microseguro sigue en 0 (sin tráfico ese
+   mes en ninguna tabla del PBI). No incluye Rueda Seguro SBS ni Billetera Protegida (otro
+   producto, otro PBI, tracking propio en CAMPANAS_NUEVAS_AGO_OCT).
+   ventasLiq (sin cambios): BASE ACUMULADA VENTA SEGUROS 2026.xlsx, sigue siendo 1.401;
+   `parcial` se deja en true porque el resto del embudo sigue siendo captura operativa. */
+const DATA_OP_OCT = {
+  mes: 'Oct',
+  parcial: true,
+  registros: 106166, rechazados: 91998, aptos: 14168, pctRechazo: 86.65,
+  gestionados: 14168, contactados: 9499, contactabilidad: 67.04, efectividad: 8.96,
+  ventasOp: 851,   // referencia: "venta" marcada en el embudo PBI (Bienvenida+Stock+Voluntarios, sin duplicar Autogestión)
+  ventasLiq: 1401,  // OFICIAL: BASE ACUMULADA VENTA SEGUROS 2026.xlsx (canal=TELEVENTAS, ALTA TRANSACCIONAL), corte 20-nov-2026
+  asesores: 24,
+  porCampana: {
+    'Bienvenidas CP':     { aptos: 7163,  ventas: 604, contactados: 4836, recibidos: 95366, rechazados: 88203 },
+    'CP Stock':           { aptos: 2447,  ventas: 108, contactados: 1738, recibidos: 4762,  rechazados: 2315 },
+    'Masiva Voluntarios': { aptos: 4558,  ventas: 139, contactados: 2925, recibidos: 6038,  rechazados: 1480 },
+    'Microseguro':        { aptos: 0,     ventas: 0,   contactados: 0 },
   }
 };
 
@@ -131,9 +219,29 @@ const RECHAZO_BIENVENIDA_AUTOGESTION = {
    Annual Management Summary"), pero su propio rango de meses (ago-oct, no
    ene-ago) — ver detalle completo en los renderDetalleRuedaSBS/Billetera de
    app.js. Aquí solo el resumen usado en la tabla "Rendimiento por campaña". */
+// Rueda Seguro SBS / Billetera Protegida CORREGIDO (2026-11-24): reg (aptos) y
+// contactab vienen del `DASHBOARD TMK VANTI 2026 SBS.pbix` (embudo real, ver
+// renderDetalleRuedaSBS/Billetera). Las VENTAS salen del acumulado `BASE ACUMULADA VENTA
+// SEGUROS 2026.xlsx` (igual que CP/VOL, no del PBI operativo): RS 39+86+133=258, Billetera
+// 0+20+42=62. convSC de Billetera es aproximado: el acumulado trae 20 ventas de septiembre
+// que no tienen contactados propios en el PBI (esa campaña no registró tráfico en sep).
+//
+// Rueda Seguro SBS SEPARADO EN 2 FILAS (2026-11-24): el PBI confirma que "Rueda Seguro SBS"
+// en realidad son 2 sub-bases distintas en `Resumen x2` (columna "Nombre base"): un lote
+// único "RUEDA SEGURO STOCK" de 23.547 registros entregado el 06-ago (aptos 10.751,
+// contactados 3.356, todo dentro de agosto) y la cuota diaria que llega todos los días bajo
+// el nombre "BASE ENTREGA - RUEDA SEGURO <fecha>" (aptos 1.694+2.378+2.212=6.284, contactados
+// 1.101+1.708+1.427=4.236, ago-oct). Para separar la VENTA se cruzó el acumulado (258
+// contratos vendidos, canal TELEVENTAS/ALTA TRANSACCIONAL, producto RUEDA SEGURO SBS) contra
+// el CONTRATO del PBI (deduplicado): Stock = 17 ago + 14 sep + 4 oct = 35 (vende después de
+// entregarse, normal en un lote que tarda en trabajarse); cuota diaria = 22 ago + 71 sep +
+// 127 oct = 220. 3 ventas no cruzaron por contrato con ninguna sub-base — no se inventa a
+// cuál pertenecen, se dejan en la fila de cuota diaria (223 = 220+3) con nota al pie, por ser
+// la sub-base de mayor volumen y continuidad. 35+223=258, cuadra con el total ya validado.
 const CAMPANAS_NUEVAS_AGO_OCT = [
-  { c: 'Rueda Seguro SBS',     reg: 16360, ventas: 254, contactab: '48 %', convSC: '5,3 %', perfil: 'y' },
-  { c: 'Billetera Protegida',  reg: 15743, ventas: 57,  contactab: '48 %', convSC: '1,3 %', perfil: 'r' },
+  { c: 'RS Stock',             reg: 10751, recibidos: 23547, ventas: 35,  contactab: '31 %', convSC: '1,0 %', perfil: 'y', rango: 'ago (lote único)' },
+  { c: 'RS Diaria',            reg: 6284,  recibidos: 19509, ventas: 223, contactab: '67 %', convSC: '5,3 %', perfil: 'y', rango: 'ago-oct' },
+  { c: 'Billetera Protegida',  reg: 15743, recibidos: 21042, ventas: 62,  contactab: '48 %', convSC: '1,0 %', perfil: 'r', rango: 'ago-oct' },
 ];
 
 /* ── ESQUEMA DE INCENTIVOS (extraído de liquidaciones) ──────── */
@@ -166,7 +274,7 @@ const ROSTER = {
     { periodo: 'Abr → May', entran: ['Michelle Robles', 'Jean Guzmán'],  salen: ['Josue Zabaleta', 'Nayerlis Polo'] },
     { periodo: 'May → Jun', entran: [], salen: ['Ruddy Olmos', 'Michelle Robles'] },
   ],
-  rosterPorMes: [15, 17, 18, 20, 20, 21],  // ene-jun
+  rosterPorMes: [15, 17, 18, 20, 20, 21, 23, 24, 25, 23],  // ene-oct liquidados en BASE ACUMULADA (asesores comerciales de planta)
 };
 
 /* ── METAS INDIVIDUALES EN JUNIO (fuente: METAS ENERO A JUNIO.xlsx) */
@@ -220,23 +328,30 @@ const AUTOGESTION_MESES = [
   { mes: 'Abr', registros: 1950,  aptos: 813,   contactados: 564, contactab: 71.03, efect: 20.39, ventas: 115, rechazo: 1137, pctRechazo: 58.31 },
   { mes: 'May', registros: 2203,  aptos: 872,   contactados: 661, contactab: 75.80, efect: 32.98, ventas: 218, rechazo: 1331, pctRechazo: 60.42 },
   { mes: 'Jun', registros: 4968,  aptos: 1521,  contactados: 1040, contactab: 68.38, efect: 27.60, ventas: 287, rechazo: 3447, pctRechazo: 69.38 },
-  // Jul-Sep: capturas "Resumen Anual TMK Vanti" filtradas por Mes (ver context_Televentas/Reporte Ilio/campanas_ene_sep_2026.md).
-  // Mismo origen de datos que ene-jun (ventas/rechazo cuadran exacto contra el histórico ya publicado; registros/aptos
-  // difieren en ±1 por redondeo del dashboard entre refrescos — no se ajustan a mano).
+  // Jul-Sep: `context_Televentas/Data_Operativa/Manager Performaces/07_julio_2026.png`, `08_agosto_2026.png` y `09_septiembre_2026.png` (fila Autogestión).
   { mes: 'Jul', registros: 5412,  aptos: 1990,  contactados: 1440, contactab: 72.36, efect: 24.65, ventas: 355, rechazo: 3422, pctRechazo: 63.23 },
   { mes: 'Ago', registros: 7827,  aptos: 2111,  contactados: 1134, contactab: 54.39, efect: 19.75, ventas: 224, rechazo: 5716, pctRechazo: 73.03 },
-  { mes: 'Sep', registros: 4130,  aptos: 2938,  contactados: 2144, contactab: 73.07, efect: 15.11, ventas: 324, rechazo: 1192, pctRechazo: 28.86 },
+  { mes: 'Sep', registros: 16370, aptos: 2938,  contactados: 2144, contactab: 73.07, efect: 15.11, ventas: 324, rechazo: 13432, pctRechazo: 82.05 },
+  // Oct: PBI REPORTE DISTRIBUIDORA.pbix, tabla "Resumen x2" (leída directo con pbixray),
+  // filtro ORIGINACION/"TIPO BASE (CAMPAÑA)2" = Autogestión, periodo = oct-26.
+  { mes: 'Oct', registros: 36018, aptos: 3063,  contactados: 1996, contactab: 65.16, efect: 13.43, ventas: 268, rechazo: 32955, pctRechazo: 91.50 },
 ];
 
-/* ── AUTOGESTIÓN · ventas por asesor (fuente: reporte de ventas.xlsx) ── */
-/* Los 4 asesores focalizados en la base de autogestión. Desde el 26 mar se
-   asignaron 3 asesores dedicados (Jesús, Melissa, Luisa); a mediados de jun
+/* ── AUTOGESTIÓN · ventas por asesor (ene-oct) ── */
+/* Fuente unificada (2026-11-24, scripts/19_autogestion_acumulado.py): las 1.974 ventas de
+   Autogestión del PBI (Resumen x2, Año=2026, ORIGINACION=Autogestión, VENTA=1) emparejadas 1 a 1
+   por contrato y mes más cercano contra `BASE ACUMULADA VENTA SEGUROS 2026.xlsx` (solo canal
+   TELEVENTAS, ALTA TRANSACCIONAL) para recuperar el asesor real sin duplicar contratos con 2
+   pólizas (96,0 % de cruce exacto; 78 sin pareja quedan en "Otros asesores*"). Total por mes y
+   total general (1.974) cuadran 100 % con AUTOGESTION_MESES.
+   Desde el 26 mar se asignaron 3 asesores dedicados (Jesús, Melissa, Luisa); a mediados de jun
    se sumó Joelis como 4ª. cuarto = true marca quién ingresó después. */
 const AUTOGESTION_ASESORES = [
-  { nombre: 'Jesús D. Cortés',     meses: [5,3,13,36,101,97], total: 255, cuarto: false },
-  { nombre: 'Melissa P. Orozco',   meses: [5,3,7,18,58,74],  total: 165, cuarto: false },
-  { nombre: 'Luisa L. Percy',      meses: [1,3,7,18,45,64],  total: 138, cuarto: false },
-  { nombre: 'Joelis J. Barros',    meses: [3,6,4,3,0,31],    total: 47,  cuarto: true  },
+  { nombre: 'Jesús D. Cortés',     meses: [5,3,18,35,95,95,84,43,62,41], total: 481, cuarto: false },
+  { nombre: 'Melissa P. Orozco',   meses: [4,3,8,17,55,67,46,51,47,28],  total: 326, cuarto: false },
+  { nombre: 'Luisa L. Percy',      meses: [1,3,9,18,44,65,61,33,41,13],  total: 288, cuarto: false },
+  { nombre: 'Joelis J. Barros',    meses: [3,6,5,3,1,34,56,25,40,7],     total: 180, cuarto: true  },
+  { nombre: 'Otros asesores*',     meses: [30,30,55,42,23,26,108,72,134,179], total: 699, cuarto: false },
 ];
 
 /* ── AUTOGESTIÓN · tipificación de contactos (reporte de ventas.xlsx) ── */
@@ -252,16 +367,16 @@ const AUTOGESTION_TIPOS = [
   { nombre: 'No interesado precio',   meses: [3,4,47,29,21,2],       total: 106 },
 ];
 
-/* ── AUTOGESTIÓN · motivos de descarte (transcripcion_autogestion.md §2) ── */
-/* 7.460 registros rechazados antes de gestión. */
+/* ── AUTOGESTIÓN · motivos de descarte (`autogestion/detalle_autogestion.png`) ── */
+/* 30.030 registros rechazados antes de gestión (consolidado 2026). */
 const AUTOGESTION_DESCARTES = [
-  { motivo: 'Cuota Protegida Activa',          pct: 62.3, registros: 4648 },
-  { motivo: 'Registro Recibido Anteriormente', pct: 14.2, registros: 1056 },
-  { motivo: 'Contrato Repetido',               pct: 8.2,  registros: 615 },
-  { motivo: 'Registro Enviado Anteriormente',  pct: 6.2,  registros: 461 },
-  { motivo: 'Localidad Errónea',               pct: 4.6,  registros: 344 },
-  { motivo: 'Microseguro Activo',              pct: 1.1,  registros: 83 },
-  { motivo: 'Otros (<1% c/u)',                 pct: 3.4,  registros: 253 },
+  { motivo: 'Cuota Protegida Activa',          pct: 46.1, registros: 13839 },
+  { motivo: 'Registro Recibido Anteriormente', pct: 18.6, registros: 5587  },
+  { motivo: 'Contrato Repetido',               pct: 17.1, registros: 5126  },
+  { motivo: 'Venta PDV en Mismo Archivo',      pct: 11.3, registros: 3395  },
+  { motivo: 'Registro Enviado Anteriormente',  pct: 1.5,  registros: 461   },
+  { motivo: 'Cédula Repetida',                 pct: 1.3,  registros: 393   },
+  { motivo: 'Otros (<1,2% c/u)',               pct: 4.1,  registros: 1229  },
 ];
 
 /* ── TOP ASESORES (pólizas por mes, LIQUIDACIÓN OFICIAL) ─────── */
@@ -278,40 +393,48 @@ const AUTOGESTION_DESCARTES = [
    contra DATA.ventasLiq/asesores — por eso DATA.ventasLiq/asesores de
    jul-sep ahora también son oficiales (ver bloque DATA arriba). */
 const ASESORES = [
-  { nombre: 'Jesús David Cortés Ortega', meses: [205,234,208,197,210,222,219,181,168], metas: [135,135,135,140,140,150], metaJun: 150 },
-  { nombre: 'Melissa Paola Orozco Jinete', meses: [144,195,189,157,161,175,190,151,148], metas: [135,135,135,140,140,150], metaJun: 150 },
-  { nombre: 'Luisa L. Percy Jaraba', meses: [155,175,178,147,144,153,160,127,115], metas: [135,135,135,140,140,150], metaJun: 150 },
-  { nombre: 'Dayana D. Guerrero Hernández', meses: [151,188,169,148,144,135,66,145,127], metas: [135,135,135,140,140,132], metaJun: 132 },
-  { nombre: 'Anderson Monterrosa Castilla', meses: [167,149,169,146,149,145,162,121,122], metas: [135,135,135,140,140,140], metaJun: 140 },
-  { nombre: 'Joelis J. Barros B.', meses: [154,180,168,136,81,167,181,143,116], metas: [135,135,135,126,80,140], metaJun: 140 },
-  { nombre: 'Yulieth Pacheco', meses: [163,176,149,145,123,129,142,118,69], metas: [135,135,135,140,140,140], metaJun: 140 },
-  { nombre: 'Alan José Hernández Loaiza', meses: [163,137,152,141,140,132,145,111,114], metas: [135,135,135,140,140,140], metaJun: 140 },
-  { nombre: 'Santiago Elí Chávez Carmona', meses: [136,136,156,138,140,123,143,85,89], metas: [135,135,135,140,140,140], metaJun: 140 },
-  { nombre: 'Julithza Milagros Padilla Mejía', meses: [138,140,148,143,119,81,110,null,null], metas: [135,135,135,140,140,140], metaJun: 140 },
-  { nombre: 'Nohelia H. Salas Monterrosa', meses: [131,142,142,141,100,76,140,123,95], metas: [135,135,135,140,126,75], metaJun: 75 },
-  { nombre: 'Isabella Sofía Rueda Caserta', meses: [135,129,27,135,99,122,117,78,84], metas: [135,135,80,140,140,130], metaJun: 130 },
-  { nombre: 'Laura L. Herrera Palomino', meses: [140,149,147,85,78,34,56,110,100], metas: [135,135,135,140,140,120], metaJun: 120 },
-  { nombre: 'Valentina Orozco', meses: [127,142,20,139,99,95,139,76,88], metas: [135,135,80,140,140,140], metaJun: 140 },
-  { nombre: 'Rhoymar Hernández Albarrán', meses: [null,39,157,140,129,137,144,112,106], metas: [null,40,135,140,140,140], metaJun: 140 },
-  { nombre: 'César Barrera Pájaro', meses: [null,33,134,75,104,105,123,83,96], metas: [null,40,135,140,140,130], metaJun: 130 },
-  { nombre: 'Jean J. Guzmán', meses: [null,null,null,null,101,119,139,78,106], metas: [null,null,null,null,120,130], metaJun: 130 },
-  { nombre: 'Josué Zabaleta Bethel', meses: [null,30,109,59,null,null,null,null,null], metas: [null,40,135,140,null,null], metaJun: null },
-  { nombre: 'Yannecce Mejía Gómez', meses: [null,null,null,19,45,76,116,47,null], metas: [null,null,null,40,120,120], metaJun: 120 },
-  { nombre: 'Silvana Otero', meses: [136,null,null,null,null,null,null,null,null], metas: [135,null,null,null,null,null], metaJun: null },
-  { nombre: 'Nayerlis Polo Marrugo', meses: [null,null,9,73,null,null,null,null,null], metas: [null,null,40,140,null,null], metaJun: null },
-  { nombre: 'KARINA YISELL MARQUEZ HERNANDEZ', meses: [null,null,null,null,null,54,139,98,59], metas: [null,null,null,null,null,60], metaJun: 60 },
-  { nombre: 'Ruddy Olmos Simanca', meses: [null,null,null,3,18,13,null,null,null], metas: [null,null,null,40,120,120], metaJun: 120 },
-  { nombre: 'ROSALINDA RIVERA SENIOR', meses: [null,null,null,null,null,21,72,null,null], metas: [null,null,null,null,null,120], metaJun: 120 },
-  { nombre: 'Michelle Paola Robles Becerra', meses: [null,null,null,null,2,null,null,null,null], metas: [null,null,null,null,50,null], metaJun: null },
-  // Nuevos asesores (ingresaron jul-sep, sin histórico ene-jun):
-  { nombre: 'BREINER STEVEN CATAÑO SALAZAR', meses: [null,null,null,null,null,null,10,22,37], metas: [], metaJun: null },
-  { nombre: 'KONNY JORLANO ARGUMEDO PACHECO', meses: [null,null,null,null,null,null,50,21,49], metas: [], metaJun: null },
-  { nombre: 'MARISELLA VIZCAINO GUTIERREZ', meses: [null,null,null,null,null,null,12,87,109], metas: [], metaJun: null },
-  { nombre: 'GUILLERMO DE JESUS GONZALEZ', meses: [null,null,null,null,null,null,null,4,49], metas: [], metaJun: null },
-  { nombre: 'GUSTAVO ANDRES HERRERA ESTRADA', meses: [null,null,null,null,null,null,null,8,49], metas: [], metaJun: null },
-  { nombre: 'ISRAEL DAVID OLMOS', meses: [null,null,null,null,null,null,null,2,5], metas: [], metaJun: null },
-  { nombre: 'BREINER BARRERA RUDAS', meses: [null,null,null,null,null,null,null,null,16], metas: [], metaJun: null },
-  { nombre: 'CAMILA ANDREA CUELLO MORAN', meses: [null,null,null,null,null,null,null,null,15], metas: [], metaJun: null },
+  { nombre: 'Jesús David Cortés Ortega', meses: [205,234,208,197,210,222,219,181,168,105], metas: [135,135,135,140,140,150,150,150,150,null], metaJun: 150, cp: 1674, pcv: 275, bp: 1, bpMeses: [0,0,0,0,0,0,0,0,0,1] },
+  { nombre: 'Melissa Paola Orozco Jinete', meses: [144,195,189,157,161,175,190,151,148,90], metas: [135,135,135,140,140,150,150,150,150,null], metaJun: 150, cp: 1307, pcv: 293, bp: 1, bpMeses: [0,0,0,0,0,0,0,0,0,1] },
+  { nombre: 'Luisa L. Percy Jaraba', meses: [155,175,178,147,144,153,160,127,115,68], metas: [135,135,135,140,140,150,150,150,150,null], metaJun: 150, cp: 1169, pcv: 253, bp: 1, bpMeses: [0,0,0,0,0,0,0,0,0,1] },
+  { nombre: 'Anderson Monterrosa Castilla', meses: [167,149,169,146,149,145,162,121,122,87], metas: [135,135,135,140,140,140,150,150,150,null], metaJun: 140, cp: 913, pcv: 504 },
+  { nombre: 'Joelis J. Barros B.', meses: [154,180,168,136,81,167,181,143,116,60], metas: [135,135,135,126,80,140,150,150,150,null], metaJun: 140, cp: 1075, pcv: 311 },
+  { nombre: 'Dayana D. Guerrero Hernández', meses: [151,188,169,148,144,135,66,145,127,99], metas: [135,135,135,140,140,132,60,140,150,null], metaJun: 132, cp: 1081, pcv: 291 },
+  { nombre: 'Alan José Hernández Loaiza', meses: [163,137,152,141,140,132,153,111,114,23], metas: [135,135,135,140,140,140,140,140,140,null], metaJun: 140, cp: 1001, pcv: 265, bp: 1, bpMeses: [0,0,0,0,0,0,0,0,0,1] },
+  { nombre: 'Yulieth Pacheco', meses: [163,176,149,145,123,129,156,118,69,4], metas: [135,135,135,140,140,140,140,140,140,null], metaJun: 140, cp: 855, pcv: 377 },
+  { nombre: 'Santiago Elí Chávez Carmona', meses: [136,136,156,138,140,123,143,85,89,82], metas: [135,135,135,140,140,140,140,100,107,null], metaJun: 140, cp: 946, pcv: 282, bp: 2, bpMeses: [0,0,0,0,0,0,0,0,0,2] },
+  { nombre: 'Nohelia H. Salas Monterrosa', meses: [131,142,142,141,100,76,140,123,95,94], metas: [135,135,135,140,126,75,140,150,140,null], metaJun: 75, cp: 882, pcv: 302, bp: 1, bpMeses: [0,0,0,0,0,0,0,0,0,1] },
+  { nombre: 'Rhoymar Hernández Albarrán', meses: [null,39,157,140,129,137,145,111,106,81], metas: [null,40,135,140,140,140,140,140,140,null], metaJun: 140, cp: 791, pcv: 254, bp: 1, bpMeses: [0,0,0,0,0,0,0,0,0,1] },
+  { nombre: 'Valentina Orozco', meses: [127,142,20,139,99,95,139,76,88,70], metas: [135,135,80,140,140,140,140,140,140,null], metaJun: 140, cp: 693, pcv: 302 },
+  { nombre: 'Laura L. Herrera Palomino', meses: [140,149,147,85,78,34,56,110,100,78], metas: [135,135,135,140,140,120,60,140,140,null], metaJun: 120, cp: 708, pcv: 269, bp: 3, bpMeses: [0,0,0,0,0,0,0,0,0,3] },
+  { nombre: 'Isabella Sofía Rueda Caserta', meses: [135,129,27,135,99,122,124,78,84,37], metas: [135,135,80,140,140,130,140,140,110,null], metaJun: 130, cp: 684, pcv: 286, bp: 3, bpMeses: [0,0,0,0,0,0,0,0,0,3] },
+  { nombre: 'Julithza Milagros Padilla Mejía', meses: [138,140,148,143,119,81,110,null,null,null], metas: [135,135,135,140,140,140,140,null,null,null], metaJun: 140, cp: 682, pcv: 197 },
+  { nombre: 'César Barrera Pájaro', meses: [null,33,134,75,104,105,123,84,96,66], metas: [null,40,135,140,140,130,120,140,140,null], metaJun: 130, cp: 642, pcv: 178, bp: 3, bpMeses: [0,0,0,0,0,0,0,0,0,3] },
+  { nombre: 'Jean J. Guzmán', meses: [null,null,null,null,101,119,139,78,106,72], metas: [null,null,null,null,120,130,140,140,140,null], metaJun: 130, cp: 490, pcv: 125, bp: 4, bpMeses: [0,0,0,0,0,0,0,0,0,4] },
+  { nombre: 'Karina Yisell Márquez Hernández', meses: [null,null,null,null,null,54,145,98,59,66], metas: [null,null,null,null,null,60,140,120,110,null], metaJun: 60, cp: 311, pcv: 111, bp: 1, bpMeses: [0,0,0,0,0,0,0,0,0,1] },
+  { nombre: 'Yannecce Mejía Gómez', meses: [null,null,null,19,45,75,116,47,null,null], metas: [null,null,null,40,120,120,120,null,null,null], metaJun: 120, cp: 232, pcv: 70 },
+  { nombre: 'Marisella Vizcaíno Gutiérrez', meses: [null,null,null,null,null,null,12,87,109,88], metas: [null,null,null,null,null,null,12,120,100,null], metaJun: null, cp: 239, pcv: 57 },
+  { nombre: 'Josué Zabaleta Bethel', meses: [null,30,109,59,null,null,null,null,null,null], metas: [null,40,135,140,null,null,null,null,null,null], metaJun: null, cp: 141, pcv: 57 },
+  { nombre: 'Konny Jorlano Argumedo Pacheco', meses: [null,null,null,null,null,null,50,null,null,null], metas: [null,null,null,null,null,null,50,75,75,null], metaJun: null, cp: 0, pcv: 50, rs: 144, rsMeses: [0,0,0,0,0,0,0,20,49,75], bp: 3, bpMeses: [0,0,0,0,0,0,0,0,0,3] },
+  { nombre: 'Silvana Otero', meses: [136,null,null,null,null,null,null,null,null,null], metas: [135,null,null,null,null,null,null,null,null,null], metaJun: null, cp: 100, pcv: 36 },
+  { nombre: 'Breiner Steven Cataño Salazar', meses: [null,null,null,null,null,null,10,4,null,null], metas: [null,null,null,null,null,null,10,75,75,null], metaJun: null, cp: 3, pcv: 11, rs: 111, rsMeses: [0,0,0,0,0,0,0,19,37,55], bp: 1, bpMeses: [0,0,0,0,0,0,0,0,0,1] },
+  { nombre: 'Cindy Johana Palmera Torres', meses: [5,19,16,11,null,2,14,13,8,8], metas: [null,null,null,null,null,null,null,null,null,null], metaJun: null, cp: 83, pcv: 13, noPlanta: true },
+  { nombre: 'Rosalinda Rivera Senior', meses: [null,null,null,null,null,21,72,null,null,null], metas: [null,null,null,null,null,120,120,null,null,null], metaJun: 120, cp: 65, pcv: 28 },
+  { nombre: 'Camila Andrea Cuello Morán', meses: [null,null,null,null,null,null,null,null,null,52], metas: [null,null,null,null,null,null,null,null,null,null], metaJun: null, cp: 36, pcv: 16, rs: 1, rsMeses: [0,0,0,0,0,0,0,0,0,1], bp: 30, bpMeses: [0,0,0,0,0,0,0,0,15,15] },
+  { nombre: 'Guillermo de Jesús González', meses: [null,null,null,null,null,null,null,4,49,30], metas: [null,null,null,null,null,null,null,4,100,null], metaJun: null, cp: 65, pcv: 18 },
+  { nombre: 'Gustavo Andrés Herrera Estrada', meses: [null,null,null,null,null,null,null,8,49,23], metas: [null,null,null,null,null,null,null,8,100,null], metaJun: null, cp: 64, pcv: 16, rs: 2, rsMeses: [0,0,0,0,0,0,0,0,0,2], bp: 1, bpMeses: [0,0,0,0,0,0,0,0,0,1] },
+  { nombre: 'Nayerlis Polo Marrugo', meses: [null,null,9,73,null,null,null,null,null,null], metas: [null,null,40,140,null,null,null,null,null,null], metaJun: null, cp: 58, pcv: 24 },
+  { nombre: 'Dayanna Sofía Forero F.', meses: [null,null,12,16,null,4,4,2,3,8], metas: [null,null,null,null,null,null,null,null,null,null], metaJun: null, cp: 47, pcv: 2, noPlanta: true },
+  { nombre: 'Ruddy Olmos Simanca', meses: [null,null,null,3,18,13,null,null,null,null], metas: [null,null,null,40,120,120,null,null,null,null], metaJun: 120, cp: 3, pcv: 31 },
+  { nombre: 'Breiner Barrera Rudas', meses: [null,null,null,null,null,null,null,null,16,null], metas: [null,null,null,null,null,null,null,null,null,null], metaJun: null, cp: 10, pcv: 6 },
+  { nombre: 'Jesús Adrián Campo Álvarez', meses: [null,null,null,null,null,null,null,null,null,8], metas: [null,null,null,null,null,null,null,null,null,null], metaJun: null, cp: 0, pcv: 8, noPlanta: true },
+  { nombre: 'Israel David Olmos', meses: [null,null,null,null,null,null,null,2,null,null], metas: [null,null,null,null,null,null,null,2,null,null], metaJun: null, cp: 0, pcv: 2, bp: 5, bpMeses: [0,0,0,0,0,0,0,0,5,0] },
+  { nombre: 'Katherin Thomas Parra', meses: [null,null,null,null,null,null,3,2,null,1], metas: [null,null,null,null,null,null,null,null,null,null], metaJun: null, cp: 6, pcv: 0, noPlanta: true },
+  { nombre: 'Hansel Alfonso Diago Hernandez', meses: [null,null,null,null,null,null,1,1,2,1], metas: [null,null,null,null,null,null,null,null,null,null], metaJun: null, cp: 5, pcv: 0, noPlanta: true },
+  { nombre: 'Juan Carlos Cabarcas Pérez', meses: [null,null,null,4,null,null,null,null,null,null], metas: [null,null,null,null,null,null,null,null,null,null], metaJun: null, cp: 4, pcv: 0, noPlanta: true },
+  { nombre: 'Luisa Fernanda Espinoza E', meses: [1,1,1,null,null,null,null,null,null,null], metas: [null,null,null,null,null,null,null,null,null,null], metaJun: null, cp: 3, pcv: 0, noPlanta: true },
+  { nombre: 'Michelle Paola Robles Becerra', meses: [null,null,null,null,2,null,null,null,null,null], metas: [null,null,null,null,50,null,null,null,null,null], metaJun: null, cp: 0, pcv: 2, noPlanta: true },
+  { nombre: 'Norelvis Candelaria Sierra Zabaleta', meses: [1,null,null,null,null,null,null,null,null,null], metas: [null,null,null,null,null,null,null,null,null,null], metaJun: null, cp: 1, pcv: 0, noPlanta: true },
+  { nombre: 'Sharith Melissa Guevara Tovar', meses: [null,null,null,null,null,1,null,null,null,null], metas: [null,null,null,null,null,null,null,null,null,null], metaJun: null, cp: 1, pcv: 0, noPlanta: true },
 ];
 
 /* ── MOTIVOS DE DESCARTE ────────────────────────────────────── */
@@ -325,29 +448,26 @@ const DESCARTE_MOTIVOS = [   // % del descarte total del semestre (548.368 regis
   { motivo: 'Otros',                          pct: 8  },
 ];
 
-/* ── MOTIVOS DE DESCARTE · TOTAL ENE-SEP (canal 1S + incremental jul-sep) ──
-   DESCARTE_MOTIVOS de arriba (1S, 548.368 registros, TODAS las campañas) +
-   el incremental real de jul-ago-sep (38.497 registros) que SÍ se pudo
-   tipificar por motivo — que es únicamente la porción de Bienvenida CP +
-   Autogestión (ver RECHAZO_BIENVENIDA_AUTOGESTION; esas 2 campañas aportan
-   el 100% del "rechazados" de jul-ago-sep que se tiene cargado en DATA_OP_
-   JUL_AGO/DATA_OP_SEP — CP Stock/Masiva/Microseguro no traen motivo en la
-   fuente nueva, así que no suman aquí; el total de registros SÍ cuadra
-   exacto contra el rechTotal de "Desempeño por Campaña": 548.368 + 38.497 =
-   586.865). Motivos re-agrupados a la misma taxonomía: "Cuota Protegida/
-   Microseguro Activo" ⊂ "Producto ya activo"; "Contrato/Cédula Repetida" ⊂
-   "Contrato/cédula repetida"; "Registro Recibido Anteriormente" ⊂
-   "Registro enviado anteriormente"; "Excede Edad" ⊂ "Supera edad"; "Venta
-   PDV en Mismo Archivo" es categoría nueva (no existía en el 1S). */
+/* ── MOTIVOS DE DESCARTE · TOTAL ENE-OCT, REHECHO DESDE LA FUENTE LIMPIA (2026-11-24) ──
+   Versión anterior (818.500) tenía DOBLE error: mezclaba contaminación de 2025 en jul-ago-sep
+   Y sumaba aparte los 32.955 rechazados de "Autogestión" de octubre, que ya estaban incluidos
+   dentro de Bienvenida CP (ver nota en DATA_OP_OCT). Esta versión se reconstruyó leyendo
+   DIRECTO la tabla completa "Resumen Depuracion" del PBI `REPORTE DISTRIBUIDORA 1.pbix`
+   (campo PERIODO = fecha real, sin ambigüedad de año, ene-oct 2026: 785.545 filas exactas,
+   columna MOTIVO DEPURACION completa) — coincide EXACTO con rechTotal recalculado en app.js
+   (548.368 ene-jun + 12.582 jul + 67.867 ago + 64.730 sep + 91.998 oct = 785.545). Categorías
+   re-agrupadas a la misma taxonomía ejecutiva de siempre, sumando motivos equivalentes (ej.
+   "Registro enviado/recibido anteriormente" también incluye "Con gestión previa" y "Venta
+   reciente Vanti listo", que son variantes del mismo concepto). */
 const DESCARTE_MOTIVOS_TOTAL = [
-  { motivo: 'Registro enviado/recibido anteriormente', pct: 46.8 },
-  { motivo: 'Producto ya activo (CP / MS)',            pct: 30.3 },
-  { motivo: 'Contrato / cédula repetida',               pct: 5.3 },
-  { motivo: 'Dirección repetida/errónea',               pct: 3.7 },
-  { motivo: 'Supera edad',                              pct: 2.9 },
-  { motivo: 'Teléfono errado',                          pct: 2.8 },
-  { motivo: 'Venta en mismo archivo (PDV)',             pct: 0.8 },
-  { motivo: 'Otros',                                    pct: 7.4 },
+  { motivo: 'Registro enviado/recibido anteriormente', pct: 42.2 },
+  { motivo: 'Producto ya activo (CP / MS / Vol)',      pct: 30.3 },
+  { motivo: 'Contrato / cédula repetida',               pct: 10.8 },
+  { motivo: 'Dirección repetida/errónea',               pct: 4.1 },
+  { motivo: 'Teléfono errado/vacío',                    pct: 4.0 },
+  { motivo: 'Supera edad',                              pct: 3.5 },
+  { motivo: 'Venta en mismo archivo (PDV)',             pct: 3.2 },
+  { motivo: 'Otros',                                    pct: 1.8 },
 ];
 
 /* ── Datos reales de Martha (respuestasmatha.md) ─────────────────────
@@ -370,6 +490,12 @@ const INICIATIVAS_1S = [
     nota: 'KPI de 9 ventas/día para participar del premio (16–30 jun); meta 1.200 → 1.520 ventas en 2 semanas (127 %).' },
   { nombre: 'Acelerador Mayo', origen: 'Vanti', mes: 'Mayo', ventas: 560, meta: 650,
     nota: 'Bono $300.000 por meta de 650 ventas (4–8 may). Logrado: 560 ventas (86 %).' },
+  { nombre: 'Feria Vanti', origen: 'Xuma', mes: 'Agosto', ventas: 680, meta: 600,
+    nota: 'Meta 600 → 680 ventas (113 %).' },
+  { nombre: 'Feria Love and Love', origen: 'Xuma', mes: 'Septiembre', ventas: 1623, meta: 1500,
+    nota: 'Meta 1.500 → 1.623 ventas (108 %).' },
+  { nombre: 'Heladería Vanti', origen: 'Xuma', mes: 'Octubre', ventas: 523, meta: 500,
+    nota: 'Meta 500 → 523 ventas (105 %).' },
 ];
 
 /* ── INCENTIVOS VANTI (para slide Asesores, pestaña Vanti) ──── */
@@ -432,11 +558,32 @@ const EVIDENCIAS = [
   },
 ];
 
+/* Slide: Evidencias Ago-Oct (2S) — mismo patrón que EVIDENCIAS, pero con
+   número de fotos variable por mes (no siempre 3). fotos: [] = foto
+   pendiente de guardar (aún no llega con ruta de archivo accesible). */
+const EVIDENCIAS_2S = [
+  {
+    grupo: 'Incentivo Rueda Seguro', mes: 'Agosto', stat: 'Premiación mensual por objetivo cumplido', tag: '#RuedaSeguro',
+    carpeta: '../assets/evidencias/agosto_rs/',
+    fotos: ['konny.png', 'breiner.png'],
+  },
+  {
+    grupo: 'Feria Love and Love', mes: 'Septiembre', stat: '1.623 ventas logradas · 108 % meta', tag: '#FeriaLoveAndLove',
+    carpeta: '../assets/evidencias/septiembre/',
+    fotos: ['conos_helado.png', 'pareja_detalle.png'],
+  },
+  {
+    grupo: 'Heladería Vanti', mes: 'Octubre', stat: '523 ventas logradas · 105 % meta', tag: '#HeladeriaVanti',
+    carpeta: '../assets/evidencias/octubre/',
+    fotos: ['crepes_waffles.jpg'],
+  },
+];
+
 /* ── Validación de congruencia (Fase 0): avisa en consola si alguien
    actualiza DATA o ASESORES sin mantener la otra en sync. ──────── */
 function validateData() {
   const sumAsesores = m => ASESORES.reduce((a, x) => a + (x.meses[m] || 0), 0);
-  const countAsesores = m => ASESORES.reduce((a, x) => a + (x.meses[m] != null ? 1 : 0), 0);
+  const countAsesores = m => ASESORES.filter(x => !x.noPlanta || (x.metas && x.metas[m] != null)).reduce((a, x) => a + (x.meses[m] != null ? 1 : 0), 0);
   DATA.meses.forEach((mes, i) => {
     const sumaVentas = sumAsesores(i);
     if (sumaVentas !== DATA.ventasLiq[i]) {
