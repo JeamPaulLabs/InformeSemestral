@@ -523,9 +523,14 @@ function renderCobertura() {
   // El mapa/Municipios Visitados cubre todo lo que trae RETAIL_DATA.visitas (puede ir más
   // adelante que COBERTURA_PDV, que depende del último "Como vamos" cerrado). La tabla
   // "Visitas y cobertura real por aliado" de abajo es estática (se pega a mano, ver
-  // CLAUDE.md) y su total (679) NO cuadra con la suma viva de RETAIL_DATA.visitas
-  // (671 a Ene-Nov) — quedó de un corte anterior; se corrigió (2026-12-23) para que su
-  // título ya no reclame una fecha que no tiene. Pendiente refrescarla a mano.
+  // CLAUDE.md); su total (675) NO cuadra con la suma viva de RETAIL_DATA.visitas (671,
+  // Ene-Nov) por diseño: esta tabla sí cuenta a Olímpica (4 visitas, solo ene) dentro del
+  // canal Retail, mientras que RETAIL_DATA.visitas la clasifica aparte (ver obtener_canal()
+  // en actualizar/actualizar.py). Verificado 2026-12-23 contra el formulario de visitas
+  // mezclado a corte nov: Colombiana (405), Cencosud (167) y Éxito (99) cuadran exactos a
+  // Ene-Nov. Olímpica se recalculó de 8 a 4: el formulario trae 4 filas más de julio con
+  // compañía "ALMACENES OLIMPICA" pero PDV "OLIMPICA GAS NACER" — una estación de gas sin
+  // relación con el aliado retail, no una tienda Olímpica real — se excluyeron del conteo.
   const lastMesVis = RETAIL_DATA.visitas[RETAIL_DATA.visitas.length - 1].mes;
 
   // Municipios en 3 columnas equilibradas
@@ -615,7 +620,7 @@ function renderCobertura() {
       <div style="display:flex; flex-direction:column; gap:10px; min-height:0">
         <div class="panel" style="padding:10px 14px; display:flex; flex-direction:column; gap:8px; flex:1.25; min-height:0">
           <div style="display:flex; flex-direction:column; flex:1; min-height:0">
-            <h3 style="margin-bottom:4px; padding-bottom:4px; font-size:.74rem; flex-shrink:0">${icon('store')} Visitas y cobertura real por aliado</h3>
+            <h3 style="margin-bottom:4px; padding-bottom:4px; font-size:.74rem; flex-shrink:0">${icon('store')} Visitas y cobertura real por aliado (Ene-Nov)</h3>
             <div class="tbl-wrap" style="margin-top:2px; flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden">
               <table class="tbl-compact" style="width:100%; height:100%; table-layout:fixed; font-size:.68rem">
                 <colgroup>
@@ -634,26 +639,26 @@ function renderCobertura() {
                   <tr>
                     <td style="padding:4px 8px"><strong>Colombiana de Comercio</strong> (Alkosto/Ktronix)</td>
                     <td class="r" style="padding:4px 8px"><strong>405</strong></td>
-                    <td class="r" style="padding:4px 8px">${badge('59,6 %','g')}</td>
+                    <td class="r" style="padding:4px 8px">${badge('60,0 %','g')}</td>
                   </tr>
                   <tr>
                     <td style="padding:4px 8px"><strong>Cencosud</strong> (Jumbo/Metro/Easy)</td>
                     <td class="r" style="padding:4px 8px"><strong>167</strong></td>
-                    <td class="r" style="padding:4px 8px">${badge('24,6 %','g')}</td>
+                    <td class="r" style="padding:4px 8px">${badge('24,7 %','g')}</td>
                   </tr>
                   <tr>
                     <td style="padding:4px 8px"><strong>Almacenes Éxito</strong> <span class="pend" style="font-size:.52rem">retirado</span></td>
                     <td class="r" style="padding:4px 8px">99</td>
-                    <td class="r" style="padding:4px 8px">${badge('14,6 %','y')}</td>
+                    <td class="r" style="padding:4px 8px">${badge('14,7 %','y')}</td>
                   </tr>
                   <tr>
                     <td style="padding:4px 8px"><strong>Olímpica</strong> <span class="pend" style="font-size:.52rem">solo ene · retirado</span></td>
-                    <td class="r" style="padding:4px 8px">8</td>
-                    <td class="r" style="padding:4px 8px">${badge('1,2 %','r')}</td>
+                    <td class="r" style="padding:4px 8px">4</td>
+                    <td class="r" style="padding:4px 8px">${badge('0,6 %','r')}</td>
                   </tr>
                   <tr class="total">
                     <td style="padding:4px 8px">Total canal</td>
-                    <td class="r" style="padding:4px 8px"><strong>679</strong></td>
+                    <td class="r" style="padding:4px 8px"><strong>675</strong></td>
                     <td class="r" style="padding:4px 8px">${badge('100,0 %','g')}</td>
                   </tr>
                 </tbody>
@@ -663,13 +668,13 @@ function renderCobertura() {
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; flex-shrink:0">
             <div style="background:rgba(0,205,147,.08); border-left:3px solid var(--teal); border-radius:6px; padding:5px 10px">
               <div style="font-size:.52rem; font-weight:800; color:#008060; text-transform:uppercase">Aliados vigentes (2)</div>
-              <div style="font-size:.66rem; font-weight:800; color:var(--dark); margin-top:1px">572 visitas <span style="font-weight:600; color:var(--gray3)">(84 % del canal)</span></div>
+              <div style="font-size:.66rem; font-weight:800; color:var(--dark); margin-top:1px">572 visitas <span style="font-weight:600; color:var(--gray3)">(85 % del canal)</span></div>
               <div style="font-size:.52rem; color:var(--gray3)">Colombiana de Comercio (60 %) + Cencosud (25 %)</div>
             </div>
             <div style="background:rgba(255,107,53,.07); border-left:3px solid var(--warn); border-radius:6px; padding:5px 10px">
               <div style="font-size:.52rem; font-weight:800; color:#c44a1a; text-transform:uppercase">Aliados retirados (2)</div>
-              <div style="font-size:.66rem; font-weight:800; color:var(--dark); margin-top:1px">107 visitas <span style="font-weight:600; color:var(--gray3)">(16 % del canal)</span></div>
-              <div style="font-size:.52rem; color:var(--gray3)">Éxito (99 visitas) + Olímpica (8, solo ene)</div>
+              <div style="font-size:.66rem; font-weight:800; color:var(--dark); margin-top:1px">103 visitas <span style="font-weight:600; color:var(--gray3)">(15 % del canal)</span></div>
+              <div style="font-size:.52rem; color:var(--gray3)">Éxito (99 visitas) + Olímpica (4, solo ene)</div>
             </div>
           </div>
         </div>
