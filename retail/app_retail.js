@@ -520,8 +520,12 @@ function renderCobertura() {
   const lastCobPDV = cobVisitas[nCob - 1];
   const avgPctCob = cobVisitas.reduce((s, d) => s + d.pctVis, 0) / nCob;
   const totalVisitasFormacion = RETAIL_DATA.visitas.reduce((s, v) => s + v.visitas, 0);
-  // Mapa y tabla de aliados cubren todo lo que trae RETAIL_DATA.visitas (puede ir más
-  // adelante que COBERTURA_PDV, que depende del último "Como vamos" cerrado).
+  // El mapa/Municipios Visitados cubre todo lo que trae RETAIL_DATA.visitas (puede ir más
+  // adelante que COBERTURA_PDV, que depende del último "Como vamos" cerrado). La tabla
+  // "Visitas y cobertura real por aliado" de abajo es estática (se pega a mano, ver
+  // CLAUDE.md) y su total (679) NO cuadra con la suma viva de RETAIL_DATA.visitas
+  // (671 a Ene-Nov) — quedó de un corte anterior; se corrigió (2026-12-23) para que su
+  // título ya no reclame una fecha que no tiene. Pendiente refrescarla a mano.
   const lastMesVis = RETAIL_DATA.visitas[RETAIL_DATA.visitas.length - 1].mes;
 
   // Municipios en 3 columnas equilibradas
@@ -611,7 +615,7 @@ function renderCobertura() {
       <div style="display:flex; flex-direction:column; gap:10px; min-height:0">
         <div class="panel" style="padding:10px 14px; display:flex; flex-direction:column; gap:8px; flex:1.25; min-height:0">
           <div style="display:flex; flex-direction:column; flex:1; min-height:0">
-            <h3 style="margin-bottom:4px; padding-bottom:4px; font-size:.74rem; flex-shrink:0">${icon('store')} Visitas y cobertura real por aliado (Ene-${lastMesVis})</h3>
+            <h3 style="margin-bottom:4px; padding-bottom:4px; font-size:.74rem; flex-shrink:0">${icon('store')} Visitas y cobertura real por aliado</h3>
             <div class="tbl-wrap" style="margin-top:2px; flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden">
               <table class="tbl-compact" style="width:100%; height:100%; table-layout:fixed; font-size:.68rem">
                 <colgroup>
