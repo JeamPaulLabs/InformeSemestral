@@ -48,6 +48,18 @@
 
   <a id="home-btn" href="../index.html" title="Volver al portal de canales">⌂ PORTAL</a>
 
+  <!-- Selector de periodo del informe (solo visual por ahora, 2026-12-28):
+       Anual es el único nivel con datos completos hoy. Los demás quedan
+       deshabilitados con aviso "próximamente" hasta que haya datos por ese
+       corte — ver docs/PENDIENTES_2026-12-23.md. -->
+  <div id="period-selector" title="Nivel del informe">
+    <button class="period-btn" data-p="Mensual" aria-disabled="true">Mensual</button>
+    <button class="period-btn" data-p="Trimestral" aria-disabled="true">Trimestral</button>
+    <button class="period-btn" data-p="Semestral" aria-disabled="true">Semestral</button>
+    <button class="period-btn active" data-p="Anual">Anual</button>
+  </div>
+  <div id="period-toast"></div>
+
   <!-- Progress bar -->
   <div id="progress" style="width:0"></div>
 
@@ -335,6 +347,18 @@
     // Render all dynamic slides after DOM/JS ready
     document.addEventListener('DOMContentLoaded', () => {
       window.renderSlides();
+    });
+
+    // Selector de periodo (solo visual): los botones deshabilitados muestran
+    // un aviso breve al tocarlos en vez de no responder.
+    document.querySelectorAll('#period-selector .period-btn[aria-disabled="true"]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const toast = document.getElementById('period-toast');
+        toast.textContent = `${btn.dataset.p}: próximamente, cuando ese corte tenga datos completos.`;
+        toast.classList.add('show');
+        clearTimeout(toast._t);
+        toast._t = setTimeout(() => toast.classList.remove('show'), 2600);
+      });
     });
   </script>
 

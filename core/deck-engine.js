@@ -33,12 +33,17 @@ function scaleSlider() {
   // izquierdo del lienzo coincide con el borde real de la pantalla, y el botón
   // tapa el inicio del título del header. Se mide cuánto sobra entre el borde
   // real del botón y el borde real del lienzo, convertido a px de diseño.
+  // #period-selector (si existe, ej. Televentas) es igual de fijo al viewport
+  // real y vive en la misma esquina; se toma el borde derecho más ancho entre
+  // los dos para que ninguno tape el título.
   const homeBtn = document.getElementById('home-btn');
+  const periodSel = document.getElementById('period-selector');
   const scalerEl = document.getElementById('scaler');
-  if (homeBtn && scalerEl) {
+  if (scalerEl && (homeBtn || periodSel)) {
     const scalerLeft = scalerEl.getBoundingClientRect().left;
-    const homeRight = homeBtn.getBoundingClientRect().right + 16;
-    const homeClearanceReal = Math.max(0, homeRight - scalerLeft);
+    const homeRight = homeBtn ? homeBtn.getBoundingClientRect().right + 16 : 0;
+    const periodRight = periodSel ? periodSel.getBoundingClientRect().right + 16 : 0;
+    const homeClearanceReal = Math.max(0, homeRight - scalerLeft, periodRight - scalerLeft);
     document.documentElement.style.setProperty('--home-clearance', (homeClearanceReal / s) + 'px');
   }
 }
