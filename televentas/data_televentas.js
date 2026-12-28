@@ -499,6 +499,12 @@ const INICIATIVAS_1S = [
     nota: 'Meta 120 → 129 ventas (108 %).' },
   { nombre: 'Feria Vanti', origen: 'Xuma', mes: 'Noviembre', ventas: 720, meta: 600,
     nota: 'Meta 600 → 720 ventas (120 %).' },
+  { nombre: 'Feria Vanti', origen: 'Xuma', mes: 'Diciembre', ventas: 85, meta: 80,
+    nota: 'Meta 80 → 85 ventas (106 %). Fuente: actividades e incentivos de diciembre (2026-12-28).' },
+  { nombre: 'Anchetas Navideñas', origen: 'Xuma', mes: 'Diciembre', ventas: 223, meta: 200,
+    nota: 'Meta 200 → 223 ventas (112 %).' },
+  { nombre: 'Para Compartir', origen: 'Xuma', mes: 'Diciembre', ventas: 144, meta: 140,
+    nota: 'Meta 140 → 144 ventas (103 %).' },
 ];
 
 /* ── INCENTIVOS VANTI (para slide Asesores, pestaña Vanti) ──── */
@@ -586,6 +592,11 @@ const EVIDENCIAS_2S = [
     grupo: 'Heladería Vanti', mes: 'Octubre', stat: '523 ventas logradas · 105 % meta', tag: '#HeladeriaVanti',
     carpeta: '../assets/evidencias/octubre/',
     fotos: ['crepes_waffles.jpg'],
+  },
+  {
+    grupo: 'Tarde de Pizza', mes: 'Noviembre', stat: '129 ventas logradas · 108 % meta', tag: '#TardeDePizza',
+    carpeta: '../assets/evidencias/noviembre/',
+    fotos: ['tarde_pizza_equipo.jpg', 'tarde_pizza_premio.jpg'],
   },
 ];
 
