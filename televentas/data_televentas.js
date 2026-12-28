@@ -337,6 +337,11 @@ const AUTOGESTION_MESES = [
   // Oct: PBI REPORTE DISTRIBUIDORA.pbix, tabla "Resumen x2" (leída directo con pbixray),
   // filtro ORIGINACION/"TIPO BASE (CAMPAÑA)2" = Autogestión, periodo = oct-26.
   { mes: 'Oct', registros: 36018, aptos: 3063,  contactados: 1996, contactab: 65.16, efect: 13.43, ventas: 268, rechazo: 32955, pctRechazo: 91.50 },
+  // Nov: PBI nuevo (Resumen x2, cache corte 21-dic), filtro ORIGINACION=Autogestión dentro de
+  // BIENVENIDAS CUOTA PROTEGIDA, periodo = nov-26. recibidos/aptos/rechazo exactos (igual
+  // metodología que meses anteriores); contactados/ventas son aproximados (snapshot con menos
+  // maduración que un corte a fin de mes — mismo caveat que DATA_OP_NOV).
+  { mes: 'Nov', registros: 67651, aptos: 3128,  contactados: 2298, contactab: 73.47, efect: 11.49, ventas: 264, rechazo: 64523, pctRechazo: 95.38 },
 ];
 
 /* ── AUTOGESTIÓN · ventas por asesor (ene-oct) ── */
@@ -488,6 +493,12 @@ const INICIATIVAS_1S = [
     nota: 'Meta 1.500 → 1.623 ventas (108 %).' },
   { nombre: 'Heladería Vanti', origen: 'Xuma', mes: 'Octubre', ventas: 523, meta: 500,
     nota: 'Meta 500 → 523 ventas (105 %).' },
+  { nombre: 'Acelera la Ventas', origen: 'Vanti', mes: 'Noviembre', ventas: 1480, meta: 3500,
+    nota: 'Meta 3.500 → 1.480 ventas (42 %). Fuente: INFORME FIN DE AÑO CT.xlsx, hoja ACTIVIDADES.' },
+  { nombre: 'Tarde de Pizza', origen: 'Xuma', mes: 'Noviembre', ventas: 129, meta: 120,
+    nota: 'Meta 120 → 129 ventas (108 %).' },
+  { nombre: 'Feria Vanti', origen: 'Xuma', mes: 'Noviembre', ventas: 720, meta: 600,
+    nota: 'Meta 600 → 720 ventas (120 %).' },
 ];
 
 /* ── INCENTIVOS VANTI (para slide Asesores, pestaña Vanti) ──── */
@@ -514,13 +525,20 @@ const CAPACITACIONES_1S = [
 ];
 
 /* ── Estrategia 2S: iniciativas propuestas (slide Estrategia) ─── */
+// Fuente: INFORME FIN DE AÑO CT.xlsx, hoja ESTRATEGIA 2027 (2026-12-28). Se deja
+// School Master Comercial (ya existía) y se agregan las 4 ideas nuevas de esa hoja;
+// se quitan Modelado de Top Performers y Desarrollo Emocional (no estaban en la hoja).
 const ESTRATEGIA_INICIATIVAS = [
   { color: 'teal', ico: icon('graduation-cap', { size: 20 }), titulo: 'School Master Comercial', resumen: 'Acompañamiento 1-a-1 para baja conversión en CP.',
     detalle: 'Diagnóstico individual de dificultades, talleres guiados en la Universidad ILAO y seguimiento cercano por asesor.' },
-  { color: 'blue', ico: icon('trophy', { size: 20 }), titulo: 'Modelado de Top Performers', resumen: 'Replicar las técnicas de Jesús, Melissa y Luisa.',
-    detalle: 'Documentar sus argumentos de manejo de objeciones y transferir esas habilidades al resto del equipo vía sesiones cortas.' },
-  { color: 'warn', ico: icon('brain', { size: 20 }), titulo: 'Desarrollo Emocional (Gestión Humana)', resumen: 'Resiliencia y manejo del estrés del equipo.',
-    detalle: 'Talleres presenciales y dinámicas fuera de la oficina en habilidades blandas, tolerancia a la frustración y manejo de objeciones.' },
+  { color: 'blue', ico: icon('trending-up', { size: 20 }), titulo: 'Potencializar venta Plan 2', resumen: 'Aumentar facturación y comisión de los asesores.',
+    detalle: 'Aumentar facturación y la motivación de los asesores por percibir mayor comisión.' },
+  { color: 'warn', ico: icon('book', { size: 20 }), titulo: 'Escuela de Formación', resumen: 'Capacitaciones mensuales para potencializar al equipo.',
+    detalle: 'Capacitaciones de forma mensual que ayuden a potencializar al equipo en conversión de ventas, comunicación asertiva, debate de objeciones, inteligencia emocional, entre otros.' },
+  { color: 'teal', ico: icon('package', { size: 20 }), titulo: 'Comercialización de Nuevos Productos', resumen: 'Ampliación de portafolio.',
+    detalle: 'Ampliación de portafolio, nuevas oportunidades de ventas.' },
+  { color: 'blue', ico: icon('target', { size: 20 }), titulo: 'Aumento de Conversión en Bases', resumen: 'Segmentar y medir la base para mejorar conversión.',
+    detalle: 'PASO 1: Segmentar la base entre registros nuevos y reciclados. PASO 2: Aplicar un discurso comercial diferenciado. PASO 3: Medir contacto efectivo, ofertas y ventas. PASO 4: Identificar asesores y horarios con mejor conversión. PASO 5: Comparar resultados y definir qué estrategia escalar.' },
 ];
 
 /* Slide: Evidencias fotográficas — tarjetas estilo Instagram (carrusel de 3 fotos c/u).
